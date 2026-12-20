@@ -69,19 +69,41 @@ input:focus,select:focus{border-color:var(--accent)}
 .mode-title{font-size:20px;font-weight:850}
 .mode-desc{font-size:13px;color:var(--muted);line-height:1.4}
 
-/* App Navbar */
-.navbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(16px,4vw,48px);background:linear-gradient(to bottom,rgba(6,7,12,.94),rgba(6,7,12,0));transition:background .25s}
-.navbar.scrolled{background:rgba(6,7,12,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.nav-left{display:flex;align-items:center;gap:16px;overflow-x:auto;scrollbar-width:none}
-.nav-left::-webkit-scrollbar{display:none}
-.nav-brand{font-size:20px;font-weight:900;letter-spacing:2.5px;cursor:pointer;white-space:nowrap}
+/* App Navbar adaptada para móvil y TV (todas las pestañas visibles) */
+.navbar{
+  position:fixed;top:0;left:0;right:0;z-index:50;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px clamp(14px,4vw,48px);
+  background:linear-gradient(to bottom,rgba(6,7,12,.96),rgba(6,7,12,.65));
+  transition:background .25s;
+}
+.navbar.scrolled{background:rgba(6,7,12,.96);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-left{display:flex;align-items:center;gap:14px;flex-wrap:wrap;width:100%}
+.nav-brand{font-size:20px;font-weight:900;letter-spacing:2.5px;cursor:pointer;white-space:nowrap;margin-right:auto}
 .nav-brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.nav-links{display:flex;gap:10px;font-size:14px;color:var(--muted)}
-.nav-links button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 10px;font-weight:600;border-radius:999px;white-space:nowrap;transition:color .15s,background .15s}
-.nav-links button.active,.nav-links button:hover,.nav-links button:focus-visible{color:#fff;background:rgba(255,255,255,.12);outline:none}
-.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
-.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.nav-links{
+  display:flex;flex-wrap:wrap;gap:6px;font-size:13.5px;color:var(--muted);
+  width:100%;justify-content:flex-start;order:3;
+}
+.nav-links button{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  color:inherit;font:inherit;cursor:pointer;padding:6px 12px;font-weight:650;
+  border-radius:999px;white-space:nowrap;transition:color .15s,background .15s,border-color .15s;
+}
+.nav-links button.active,.nav-links button:hover,.nav-links button:focus-visible{
+  color:#fff;background:var(--accent);border-color:var(--accent);outline:none;
+}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0;order:2}
+.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .icon-btn:hover,.icon-btn:focus-visible{background:rgba(255,255,255,.24);border-color:#fff;outline:none}
+@media(min-width:800px){
+  .navbar{flex-wrap:nowrap}
+  .nav-left{width:auto;flex-wrap:nowrap}
+  .nav-brand{margin-right:0}
+  .nav-links{width:auto;order:0}
+  .nav-right{order:0}
+}
+
 
 /* Hero Banner con animación Ken Burns ligera */
 @keyframes kenBurns{
