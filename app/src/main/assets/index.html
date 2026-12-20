@@ -72,13 +72,14 @@ input:focus,select:focus{border-color:var(--accent)}
 /* App Navbar */
 .navbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(16px,4vw,48px);background:linear-gradient(to bottom,rgba(6,7,12,.94),rgba(6,7,12,0));transition:background .25s}
 .navbar.scrolled{background:rgba(6,7,12,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.nav-left{display:flex;align-items:center;gap:20px}
+.nav-left{display:flex;align-items:center;gap:16px;overflow-x:auto;scrollbar-width:none}
+.nav-left::-webkit-scrollbar{display:none}
 .nav-brand{font-size:20px;font-weight:900;letter-spacing:2.5px;cursor:pointer;white-space:nowrap}
 .nav-brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.nav-links{display:flex;gap:14px;font-size:14px;color:var(--muted)}
-.nav-links button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 8px;font-weight:600;border-radius:999px;transition:color .15s,background .15s}
+.nav-links{display:flex;gap:10px;font-size:14px;color:var(--muted)}
+.nav-links button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 10px;font-weight:600;border-radius:999px;white-space:nowrap;transition:color .15s,background .15s}
 .nav-links button.active,.nav-links button:hover,.nav-links button:focus-visible{color:#fff;background:rgba(255,255,255,.12);outline:none}
-.nav-right{display:flex;align-items:center;gap:8px}
+.nav-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .icon-btn:hover,.icon-btn:focus-visible{background:rgba(255,255,255,.24);border-color:#fff;outline:none}
 
@@ -147,7 +148,7 @@ input:focus,select:focus{border-color:var(--accent)}
 .progress-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
 .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 
-/* MODO TV (solo afecta a #appView, nunca al login) */
+/* MODO TV */
 body.tv-mode #appView .navbar{padding:18px 48px}
 body.tv-mode #appView .nav-brand{font-size:26px}
 body.tv-mode #appView .nav-links{font-size:17px;gap:20px}
@@ -164,7 +165,7 @@ body.tv-mode #appView .card:focus,body.tv-mode #appView .card:focus-visible{
 body.tv-mode #appView .hero{min-height:74vh}
 body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
 
-/* Search grid */
+/* Search & Free grid */
 .search-wrap{padding:86px clamp(16px,4vw,48px) 48px}
 .search-bar{max-width:520px;margin-bottom:22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
@@ -318,6 +319,7 @@ body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
         <button id="tabHome" class="active" type="button">Inicio</button>
         <button id="tabMovies" type="button">Películas</button>
         <button id="tabSeries" type="button">Series</button>
+        <button id="tabFree" type="button">Gratis / TV</button>
         <button id="tabSearch" type="button">Buscar</button>
       </nav>
     </div>
@@ -349,6 +351,22 @@ body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
       <input id="searchInput" placeholder="Buscar películas o series por título…">
     </div>
     <div class="grid" id="searchGrid"></div>
+  </main>
+
+  <main id="freeView" class="search-wrap hidden">
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px">
+      <button class="btn btn-primary" id="btnLoadJson" type="button">🎬 Películas Gratis</button>
+      <button class="btn btn-glass" id="btnLoadM3u" type="button">📺 Canales TV (TDT)</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;max-width:720px">
+      <input id="m3uUrlInput" placeholder="Pega una URL de lista .m3u / .m3u8 (opcional)…" style="flex:1;min-width:220px">
+      <button class="btn btn-glass" id="btnCustomM3u" type="button">Cargar lista</button>
+    </div>
+    <div class="search-bar">
+      <input id="freeSearchInput" placeholder="Filtrar películas o canales…">
+    </div>
+    <div id="freeStatus" class="muted" style="margin-bottom:14px;font-size:13.5px">Elige una opción arriba para cargar contenido gratuito.</div>
+    <div class="grid" id="freeGrid"></div>
   </main>
 </div>
 
@@ -435,9 +453,11 @@ const STORAGE_KEY = 'ranomax_session_v3';
 const MODE_KEY = 'ranomax_ui_mode';
 const AUTH_URL = DEFAULT_SERVER + '/auth';
 const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
+const FREE_JSON_URL = 'https://raw.githubusercontent.com/Ranote73/RanoTV-vlc/main/catalogo_gratis.json';
+const DEFAULT_M3U_URL = 'https://www.tdtchannels.com/lists/tv.m3u8';
 
 let base = DEFAULT_SERVER, token = '', userId = '', userName = '';
-let allItems = [], latestItems = [], resumeItems = [];
+let allItems = [], latestItems = [], resumeItems = [], freeItems = [];
 let featuredItem = null, currentPlayItem = null, currentMediaSourceId = '', useCompat = false, activeTab = 'home';
 let uiMode = localStorage.getItem(MODE_KEY) || '';
 
@@ -448,7 +468,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.3.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.4.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -767,17 +787,25 @@ function renderGrid(list) {
 
 function setTab(tab) {
   activeTab = tab;
-  ['tabHome','tabMovies','tabSeries','tabSearch'].forEach(id => $(id).classList.remove('active'));
+  ['tabHome','tabMovies','tabSeries','tabSearch','tabFree'].forEach(id => {
+    if ($(id)) $(id).classList.remove('active');
+  });
+  $('homeView').classList.add('hidden');
+  $('searchView').classList.add('hidden');
+  $('freeView').classList.add('hidden');
+
   if (tab === 'home') {
     $('tabHome').classList.add('active');
     $('homeView').classList.remove('hidden');
-    $('searchView').classList.add('hidden');
     renderRows();
+  } else if (tab === 'free') {
+    $('tabFree').classList.add('active');
+    $('freeView').classList.remove('hidden');
+    if (!freeItems.length) loadFreeJson();
   } else {
     if (tab === 'movies') $('tabMovies').classList.add('active');
     if (tab === 'series') $('tabSeries').classList.add('active');
     if (tab === 'search') $('tabSearch').classList.add('active');
-    $('homeView').classList.add('hidden');
     $('searchView').classList.remove('hidden');
     if (tab === 'movies') {
       $('searchInput').parentElement.classList.add('hidden');
@@ -804,8 +832,142 @@ $('goHome').onclick = () => setTab('home');
 $('tabHome').onclick = () => setTab('home');
 $('tabMovies').onclick = () => setTab('movies');
 $('tabSeries').onclick = () => setTab('series');
+$('tabFree').onclick = () => setTab('free');
 $('tabSearch').onclick = () => setTab('search');
 $('searchInput').oninput = filterSearch;
+
+/* ===== SECCIÓN GRATIS / TV (JSON GITHUB + LECTOR IPTV .M3U) ===== */
+function renderFreeGrid(list) {
+  const g = $('freeGrid');
+  g.innerHTML = '';
+  if (!list.length) {
+    g.innerHTML = '<p class="muted">No hay resultados con ese filtro.</p>';
+    return;
+  }
+  list.slice(0, 150).forEach(x => {
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.tabIndex = 0;
+
+    const media = document.createElement('div');
+    media.className = 'card-media';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = x.title;
+    img.src = x.poster || '';
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+    const badge = document.createElement('div');
+    badge.className = 'card-preview-badge';
+    badge.textContent = '▶';
+    media.append(img, badge);
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+    const t = document.createElement('div');
+    t.className = 'card-title';
+    t.textContent = x.title;
+    const syn = document.createElement('div');
+    syn.className = 'card-synopsis';
+    syn.textContent = [x.year, x.group, x.overview].filter(Boolean).join(' · ') || 'Enlace externo';
+    body.append(t, syn);
+
+    card.append(media, body);
+    const play = () => playExternalUrl(x.url, x.title);
+    card.onclick = play;
+    card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } };
+    g.append(card);
+  });
+}
+
+function playExternalUrl(url, title) {
+  if (!url) return;
+  if (window.RanoMaxBridge && typeof window.RanoMaxBridge.playWithVlc === 'function') {
+    window.RanoMaxBridge.playWithVlc(url, title || 'RANO MAX');
+    return;
+  }
+  const v = $('player');
+  $('nowPlaying').textContent = title || 'Reproduciendo';
+  $('appView').classList.add('hidden');
+  document.body.style.overflow = 'hidden';
+  $('playerOverlay').classList.remove('hidden');
+  v.src = url;
+  v.play().catch(() => {});
+}
+
+async function loadFreeJson() {
+  $('btnLoadJson').className = 'btn btn-primary';
+  $('btnLoadM3u').className = 'btn btn-glass';
+  $('freeStatus').textContent = 'Cargando películas gratuitas desde GitHub…';
+  try {
+    const r = await fetch(FREE_JSON_URL + '?t=' + Date.now());
+    if (!r.ok) throw new Error('No se encontró catalogo_gratis.json en GitHub');
+    const data = await r.json();
+    freeItems = Array.isArray(data) ? data : [];
+    $('freeStatus').textContent = `${freeItems.length} títulos gratuitos cargados.`;
+    renderFreeGrid(freeItems);
+  } catch (e) {
+    $('freeStatus').textContent = 'Error: ' + e.message;
+    $('freeGrid').innerHTML = '';
+  }
+}
+
+function parseM3U(text) {
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let current = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF')) {
+      const nameMatch = line.split(',').slice(1).join(',').trim();
+      const logoMatch = line.match(/tvg-logo="([^"]+)"/i);
+      const groupMatch = line.match(/group-title="([^"]+)"/i);
+      current = {
+        title: nameMatch || 'Canal',
+        poster: logoMatch ? logoMatch[1] : '',
+        group: groupMatch ? groupMatch[1] : 'TV',
+        year: '',
+        overview: ''
+      };
+    } else if (!line.startsWith('#') && current) {
+      current.url = line;
+      out.push(current);
+      current = null;
+    }
+  }
+  return out;
+}
+
+async function loadM3uList(url) {
+  $('btnLoadJson').className = 'btn btn-glass';
+  $('btnLoadM3u').className = 'btn btn-primary';
+  $('freeStatus').textContent = 'Cargando lista IPTV…';
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`No se pudo cargar la lista (${r.status})`);
+    const text = await r.text();
+    freeItems = parseM3U(text);
+    $('freeStatus').textContent = `${freeItems.length} canales/enlaces cargados.`;
+    renderFreeGrid(freeItems);
+  } catch (e) {
+    $('freeStatus').textContent = 'Error al cargar lista M3U: ' + e.message;
+    $('freeGrid').innerHTML = '';
+  }
+}
+
+$('btnLoadJson').onclick = loadFreeJson;
+$('btnLoadM3u').onclick = () => loadM3uList(DEFAULT_M3U_URL);
+$('btnCustomM3u').onclick = () => {
+  const u = $('m3uUrlInput').value.trim();
+  if (u) loadM3uList(u);
+};
+$('freeSearchInput').oninput = () => {
+  const q = $('freeSearchInput').value.trim().toLowerCase();
+  const filtered = q
+    ? freeItems.filter(x => (x.title + ' ' + (x.group || '')).toLowerCase().includes(q))
+    : freeItems;
+  renderFreeGrid(filtered);
+};
 
 /* FICHA DE PERSONA (BIBLIOTECA + FILMOGRAFÍA COMPLETA EN TMDB) */
 async function openPerson(p) {
