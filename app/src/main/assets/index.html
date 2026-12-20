@@ -22,7 +22,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font:15px/1.
 a{color:inherit}
 
 /* Login */
-#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#1a2248 0%,#06070c 60%)}
+#loginView{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 0%,#1a2248 0%,#06070c 60%);font-size:15px}
 .login-card{width:100%;max-width:440px;background:rgba(15,18,29,.92);border:1px solid var(--line);border-radius:20px;padding:30px 26px;box-shadow:0 24px 60px rgba(0,0,0,.65);backdrop-filter:blur(16px)}
 .brand{font-size:28px;font-weight:900;letter-spacing:3px;text-transform:uppercase;display:flex;align-items:center;gap:6px}
 .brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -147,23 +147,22 @@ input:focus,select:focus{border-color:var(--accent)}
 .progress-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
 .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
 
-/* MODO TV */
-body.tv-mode{font-size:18px}
-body.tv-mode .navbar{padding:18px 48px}
-body.tv-mode .nav-brand{font-size:26px}
-body.tv-mode .nav-links{font-size:17px;gap:20px}
-body.tv-mode .section-title{font-size:24px;margin-bottom:14px}
-body.tv-mode .rail{gap:20px;padding:16px 48px 28px}
-body.tv-mode .card{flex:0 0 215px;border-radius:16px}
-body.tv-mode .card-title{font-size:16px}
-body.tv-mode .card-synopsis{font-size:13px}
-body.tv-mode .card:focus,body.tv-mode .card:focus-visible{
+/* MODO TV (solo afecta a #appView, nunca al login) */
+body.tv-mode #appView .navbar{padding:18px 48px}
+body.tv-mode #appView .nav-brand{font-size:26px}
+body.tv-mode #appView .nav-links{font-size:17px;gap:20px}
+body.tv-mode #appView .section-title{font-size:24px;margin-bottom:14px}
+body.tv-mode #appView .rail{gap:20px;padding:16px 48px 28px}
+body.tv-mode #appView .card{flex:0 0 215px;border-radius:16px}
+body.tv-mode #appView .card-title{font-size:16px}
+body.tv-mode #appView .card-synopsis{font-size:13px}
+body.tv-mode #appView .card:focus,body.tv-mode #appView .card:focus-visible{
   transform:scale(1.12);
   border:3px solid #fff;
   box-shadow:0 22px 50px rgba(0,0,0,.9),0 0 26px rgba(79,140,255,.65);
 }
-body.tv-mode .hero{min-height:74vh}
-body.tv-mode .btn{font-size:17px;padding:14px 28px}
+body.tv-mode #appView .hero{min-height:74vh}
+body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
 
 /* Search grid */
 .search-wrap{padding:86px clamp(16px,4vw,48px) 48px}
@@ -277,8 +276,8 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
       <input type="checkbox" id="remember" checked>
       Recordar sesión en este dispositivo (no guarda tu contraseña)
     </label>
-    <button class="btn btn-accent" id="connect">Entrar</button>
-    <button class="btn btn-glass" id="register" type="button" style="width:100%;margin-top:10px" onclick="authWithRanoMax('register')">Crear cuenta nueva</button>
+    <button class="btn btn-accent" id="connect" type="button">Entrar</button>
+    <button class="btn btn-glass" id="register" type="button" style="width:100%;margin-top:10px">Crear cuenta nueva</button>
     <div id="status" role="status">Listo para conectar.</div>
   </div>
 </div>
@@ -316,15 +315,15 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
     <div class="nav-left">
       <div class="nav-brand" id="goHome">RANO<span>MAX</span></div>
       <nav class="nav-links">
-        <button id="tabHome" class="active">Inicio</button>
-        <button id="tabMovies">Películas</button>
-        <button id="tabSeries">Series</button>
-        <button id="tabSearch">Buscar</button>
+        <button id="tabHome" class="active" type="button">Inicio</button>
+        <button id="tabMovies" type="button">Películas</button>
+        <button id="tabSeries" type="button">Series</button>
+        <button id="tabSearch" type="button">Buscar</button>
       </nav>
     </div>
     <div class="nav-right">
       <button class="icon-btn" id="switchModeBtn" type="button" title="Cambiar entre Móvil y TV">📱 Móvil</button>
-      <button class="icon-btn" id="logout">Salir</button>
+      <button class="icon-btn" id="logout" type="button">Salir</button>
     </div>
   </header>
 
@@ -333,192 +332,12 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
       <div class="hero-bg-img" id="heroBgImg"></div>
       <div class="hero-content">
         <div class="hero-badge" id="heroBadge">Novedad destacada</div>
-        <h1 class="hero-title" id="heroTitle">Cargando…</h1>
+        <h1 class="hero-title" id="heroTitle">Cargando catálogo…</h1>
         <div class="meta-row" id="heroMeta"></div>
         <p class="hero-overview" id="heroOverview"></p>
         <div class="hero-actions">
-          <button class="btn btn-primary" id="heroPlay">▶ Reproducir</button>
-  transform:scale(1.12);
-  border:3px solid #fff;
-  box-shadow:0 22px 50px rgba(0,0,0,.9),0 0 26px rgba(79,140,255,.65);
-}
-body.tv-mode .hero{min-height:74vh}
-body.tv-mode .btn{font-size:17px;padding:14px 28px}
-
-/* Search grid */
-.search-wrap{padding:86px clamp(16px,4vw,48px) 48px}
-.search-bar{max-width:520px;margin-bottom:22px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
-
-/* Detail Modal */
-.modal-backdrop{position:fixed;inset:0;z-index:100;background:rgba(4,5,9,.85);backdrop-filter:blur(10px);overflow-y:auto;padding:0}
-.modal{position:relative;width:100%;max-width:980px;margin:0 auto;min-height:100vh;background:var(--surface);box-shadow:0 30px 90px #000}
-@media(min-width:760px){.modal{margin:28px auto;min-height:auto;border-radius:22px;overflow:hidden;border:1px solid var(--line)}}
-.modal-close{position:fixed;top:16px;right:16px;z-index:110;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(8,10,16,.78);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-@media(min-width:760px){.modal-close{position:absolute;top:18px;right:18px}}
-.modal-hero{position:relative;min-height:260px;background-size:cover;background-position:center 20%;display:flex;align-items:flex-end;padding:24px}
-@media(min-width:760px){.modal-hero{min-height:360px;padding:34px}}
-.modal-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--surface) 4%,rgba(15,18,29,.55) 55%,rgba(15,18,29,.18) 100%)}
-.modal-hero-inner{position:relative;z-index:2;width:100%}
-.modal-title{font-size:clamp(26px,4.5vw,42px);font-weight:900;margin:0 0 8px;line-height:1.08}
-.modal-body{padding:0 24px 36px}
-@media(min-width:760px){.modal-body{padding:0 34px 40px}}
-.modal-overview{color:#d0d6e6;font-size:15px;line-height:1.6;margin:14px 0 18px;max-width:780px}
-.subhead{font-size:16px;font-weight:800;margin:24px 0 12px;letter-spacing:.3px;color:#fff}
-
-/* Director Chips */
-.director-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px;font-size:13.5px;color:var(--muted)}
-.person-chip{background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.4);color:#e6eeff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
-.person-chip:hover,.person-chip:focus{background:rgba(79,140,255,.3);border-color:#fff;outline:none}
-
-/* Cast Grid */
-.cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px}
-.cast-card{text-align:center;cursor:pointer;padding:8px 4px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
-.cast-card:hover,.cast-card:focus{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);outline:none}
-.cast-photo{width:74px;height:74px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);margin:0 auto 7px;display:block;border:1px solid var(--line)}
-.cast-name{font-size:12px;font-weight:700;color:#fff;line-height:1.25}
-.cast-role{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
-
-/* Person Filmography Modal */
-#personOverlay{z-index:120}
-.person-header{display:flex;align-items:center;gap:18px;padding:28px 24px 18px;border-bottom:1px solid var(--line)}
-.person-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);border:2px solid rgba(79,140,255,.55);flex:0 0 92px}
-.person-info h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);font-weight:900}
-.person-bio{color:#cfd5e6;font-size:13.5px;line-height:1.5;margin:10px 0 0;max-height:120px;overflow-y:auto}
-.filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;padding:6px 0 24px}
-
-/* Episodes */
-.ep-list{display:flex;flex-direction:column;gap:12px}
-.ep-card{display:flex;gap:14px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;transition:border-color .15s,background .15s}
-.ep-card:hover,.ep-card:focus{border-color:var(--accent);background:#1d243b;outline:none}
-.ep-thumb{width:130px;flex:0 0 130px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#0c0f18}
-.ep-info{min-width:0;flex:1}
-.ep-title{font-weight:750;font-size:14px;margin-bottom:4px}
-.ep-overview{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media(max-width:480px){.ep-thumb{width:104px;flex:0 0 104px}}
-
-/* Fullscreen Player Overlay */
-#playerOverlay{
-  position:fixed;top:0;left:0;right:0;bottom:0;
-  width:100vw;height:100vh;height:100dvh;
-  z-index:99999;background:#000;
-  display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;
-}
-.player-top{
-  position:absolute;top:0;left:0;right:0;z-index:10;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px 20px;
-  background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));
-}
-.player-title{font-weight:750;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000}
-.player-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.player-select{
-  width:auto;max-width:190px;padding:7px 12px;border-radius:999px;
-  background:rgba(15,18,29,.88);border:1px solid rgba(255,255,255,.22);
-  color:#fff;font-size:12.5px;font-weight:650;cursor:pointer;
-}
-#player{
-  width:100%;height:100%;max-width:100vw;max-height:100vh;max-height:100dvh;
-  object-fit:contain;background:#000;display:block;
-}
-#player::cue{background:rgba(0,0,0,.68);color:#fff;font-size:1.05em;line-height:1.3;text-shadow:0 1px 4px #000}
-
-/* Cartel de bienvenida tras registro */
-.welcome-backdrop{
-  position:fixed;inset:0;z-index:100000;
-  background:rgba(4,5,9,.82);backdrop-filter:blur(10px);
-  display:flex;align-items:center;justify-content:center;padding:20px;
-}
-.welcome-box{
-  width:100%;max-width:400px;background:rgba(15,18,29,.96);
-  border:1px solid rgba(79,140,255,.45);border-radius:20px;
-  padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.75);
-}
-.welcome-box h2{margin:0 0 12px;font-size:22px;font-weight:850;color:#fff}
-.welcome-box p{margin:0 0 22px;color:#cfd5e6;font-size:15px}
-
-.hidden{display:none!important}
-.muted{color:var(--muted)}
-</style>
-</head>
-<body>
-
-<div id="loginView">
-  <div class="login-card">
-    <div class="brand">RANO<span>MAX</span></div>
-    <p>Inicia sesión o crea tu cuenta gratuita para entrar en RANO MAX.</p>
-    <input id="server" type="hidden" value="https://toni-k50in-1.tail49deaa.ts.net">
-    <label for="username">Usuario</label>
-    <input id="username" autocomplete="username" placeholder="Elige o escribe tu usuario">
-    <label for="password">Contraseña</label>
-    <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
-    <label class="check-row">
-      <input type="checkbox" id="remember" checked>
-      Recordar sesión en este dispositivo (no guarda tu contraseña)
-    </label>
-    <button class="btn btn-accent" id="connect">Entrar</button>
-    <button class="btn btn-glass" id="register" type="button" style="width:100%;margin-top:10px" onclick="authWithRanoMax('register')">Crear cuenta nueva</button>
-    <div id="status" role="status">Listo para conectar.</div>
-  </div>
-</div>
-
-<div id="welcomeOverlay" class="welcome-backdrop hidden" role="dialog" aria-modal="true">
-  <div class="welcome-box">
-    <h2>¡Cuenta creada!</h2>
-    <p>Gracias por Registrarse en RNTV</p>
-    <button class="btn btn-accent" id="welcomeOk" type="button" style="margin-top:0">Continuar</button>
-  </div>
-</div>
-
-<!-- SELECTOR DE MODO: MÓVIL vs TV -->
-<div id="modeOverlay" class="mode-backdrop hidden" role="dialog" aria-modal="true">
-  <div class="mode-box">
-    <h2>¿Cómo vas a usar <span style="color:var(--accent)">RANO MAX</span>?</h2>
-    <p>Elige tu experiencia. Puedes cambiarla en cualquier momento desde el menú superior.</p>
-    <div class="mode-grid">
-      <button type="button" class="mode-card" id="chooseMobile">
-        <div class="mode-icon">📱</div>
-        <div class="mode-title">Modo Móvil</div>
-        <div class="mode-desc">Interfaz táctil rápida y ligera, ideal para usar con el dedo en tu teléfono o tablet.</div>
-      </button>
-      <button type="button" class="mode-card" id="chooseTv">
-        <div class="mode-icon">📺</div>
-        <div class="mode-title">Modo Televisión</div>
-        <div class="mode-desc">Diseño amplio tipo Netflix con foco brillante para mando a distancia y animaciones al seleccionar.</div>
-      </button>
-    </div>
-  </div>
-</div>
-
-<div id="appView" class="hidden">
-  <header class="navbar" id="navbar">
-    <div class="nav-left">
-      <div class="nav-brand" id="goHome">RANO<span>MAX</span></div>
-      <nav class="nav-links">
-        <button id="tabHome" class="active">Inicio</button>
-        <button id="tabMovies">Películas</button>
-        <button id="tabSeries">Series</button>
-        <button id="tabSearch">Buscar</button>
-      </nav>
-    </div>
-    <div class="nav-right">
-      <button class="icon-btn" id="switchModeBtn" type="button" title="Cambiar entre Móvil y TV">📱 Móvil</button>
-      <button class="icon-btn" id="logout">Salir</button>
-    </div>
-  </header>
-
-  <main id="homeView">
-    <section class="hero" id="hero">
-      <div class="hero-bg-img" id="heroBgImg"></div>
-      <div class="hero-content">
-        <div class="hero-badge" id="heroBadge">Novedad destacada</div>
-        <h1 class="hero-title" id="heroTitle">Cargando…</h1>
-        <div class="meta-row" id="heroMeta"></div>
-        <p class="hero-overview" id="heroOverview"></p>
-        <div class="hero-actions">
-          <button class="btn btn-primary" id="heroPlay">▶ Reproducir</button>
-          <button class="btn btn-glass" id="heroInfo">Más info</button>
+          <button class="btn btn-primary" id="heroPlay" type="button">▶ Reproducir</button>
+          <button class="btn btn-glass" id="heroInfo" type="button">Más info</button>
         </div>
       </div>
     </section>
@@ -536,13 +355,13 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
 <!-- FICHA DE PELÍCULA / SERIE -->
 <div id="detailOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
   <div class="modal">
-    <button class="modal-close" id="closeDetail" aria-label="Cerrar">✕</button>
+    <button class="modal-close" id="closeDetail" type="button" aria-label="Cerrar">✕</button>
     <div class="modal-hero" id="detailHero">
       <div class="modal-hero-inner">
         <h2 class="modal-title" id="detailTitle"></h2>
         <div class="meta-row" id="detailMeta"></div>
         <div class="hero-actions" style="margin-top:14px">
-          <button class="btn btn-primary" id="detailPlay">▶ Reproducir</button>
+          <button class="btn btn-primary" id="detailPlay" type="button">▶ Reproducir</button>
         </div>
       </div>
     </div>
@@ -565,10 +384,10 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
   </div>
 </div>
 
-<!-- FICHA DE DIRECTOR / ACTOR (FILMOGRAFÍA) -->
+<!-- FICHA DE DIRECTOR / ACTOR (BIBLIOTECA + FILMOGRAFÍA COMPLETA TMDB) -->
 <div id="personOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
   <div class="modal">
-    <button class="modal-close" id="closePerson" aria-label="Cerrar">✕</button>
+    <button class="modal-close" id="closePerson" type="button" aria-label="Cerrar">✕</button>
     <div class="person-header">
       <img id="personAvatar" class="person-avatar" alt="">
       <div class="person-info">
@@ -578,8 +397,10 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
       </div>
     </div>
     <div class="modal-body">
-      <div class="subhead" id="filmographyTitle">Títulos en tu biblioteca</div>
+      <div class="subhead" id="filmographyTitle">En tu biblioteca</div>
       <div id="filmographyGrid" class="filmography-grid"></div>
+      <div class="subhead" id="tmdbTitle" style="margin-top:26px">Filmografía completa (TMDB)</div>
+      <div id="tmdbGrid" class="filmography-grid"></div>
     </div>
   </div>
 </div>
@@ -609,10 +430,13 @@ body.tv-mode .btn{font-size:17px;padding:14px 28px}
 
 <script>
 const $ = id => document.getElementById(id);
+const DEFAULT_SERVER = 'https://toni-k50in-1.tail49deaa.ts.net';
 const STORAGE_KEY = 'ranomax_session_v3';
 const MODE_KEY = 'ranomax_ui_mode';
-const AUTH_URL = 'https://toni-k50in-1.tail49deaa.ts.net/auth';
-let base = '', token = '', userId = '', userName = '';
+const AUTH_URL = DEFAULT_SERVER + '/auth';
+const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
+
+let base = DEFAULT_SERVER, token = '', userId = '', userName = '';
 let allItems = [], latestItems = [], resumeItems = [];
 let featuredItem = null, currentPlayItem = null, currentMediaSourceId = '', useCompat = false, activeTab = 'home';
 let uiMode = localStorage.getItem(MODE_KEY) || '';
@@ -624,10 +448,10 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.1.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.3.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
-function cleanBase(s) { return (s || '').trim().replace(/\/+$/, ''); }
+function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
 function posterUrl(id, w = 360) {
   return `${base}/Items/${encodeURIComponent(id)}/Images/Primary?maxWidth=${w}&quality=85&api_key=${encodeURIComponent(token)}`;
 }
@@ -660,28 +484,29 @@ function applyUiMode(mode) {
 
 function showModePicker() {
   $('loginView').classList.add('hidden');
+  $('welcomeOverlay').classList.add('hidden');
   $('appView').classList.add('hidden');
   $('modeOverlay').classList.remove('hidden');
-  setTimeout(() => $('chooseMobile').focus(), 100);
 }
 
-$('chooseMobile').onclick = () => {
-  applyUiMode('mobile');
+function selectModeAndEnter(mode) {
+  applyUiMode(mode);
   $('modeOverlay').classList.add('hidden');
-  enterApp();
-};
-$('chooseTv').onclick = () => {
-  applyUiMode('tv');
-  $('modeOverlay').classList.add('hidden');
-  enterApp();
-};
-$('switchModeBtn').onclick = () => {
-  applyUiMode(uiMode === 'tv' ? 'mobile' : 'tv');
-};
+  if (token && userId) {
+    enterApp();
+  } else {
+    $('loginView').classList.remove('hidden');
+    msg('Introduce tu usuario y contraseña para entrar.');
+  }
+}
+
+$('chooseMobile').onclick = () => selectModeAndEnter('mobile');
+$('chooseTv').onclick = () => selectModeAndEnter('tv');
+$('switchModeBtn').onclick = () => applyUiMode(uiMode === 'tv' ? 'mobile' : 'tv');
 
 if (uiMode) applyUiMode(uiMode);
 
-/* Navegación con flechas del mando a distancia (Modo TV) */
+/* Navegación con flechas del mando a distancia */
 document.addEventListener('keydown', e => {
   if (!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) return;
   if (document.activeElement && ['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -760,7 +585,7 @@ window.addEventListener('scroll', () => {
 });
 
 async function authWithRanoMax(mode) {
-  base = cleanBase($('server').value || 'https://toni-k50in-1.tail49deaa.ts.net');
+  base = cleanBase($('server').value || DEFAULT_SERVER);
   const username = $('username').value.trim();
   const password = $('password').value;
   if (!username || !password) {
@@ -780,13 +605,15 @@ async function authWithRanoMax(mode) {
     if (!r.ok) throw new Error(data.error || `Error (${r.status})`);
     token = data.AccessToken;
     userId = data.UserId;
-    userName = data.appUser || data.UserName;
+    userName = data.appUser || data.UserName || username;
     if ($('remember').checked) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ base, token, userId, userName }));
     } else {
       localStorage.removeItem(STORAGE_KEY);
     }
     $('password').value = '';
+    $('connect').disabled = false;
+    $('register').disabled = false;
     if (mode === 'register') {
       $('welcomeOverlay').classList.remove('hidden');
       $('welcomeOk').onclick = () => {
@@ -804,11 +631,15 @@ async function authWithRanoMax(mode) {
 }
 
 $('connect').onclick = () => authWithRanoMax('login');
+$('register').onclick = () => authWithRanoMax('register');
 
 async function enterApp() {
   $('loginView').classList.add('hidden');
   $('modeOverlay').classList.add('hidden');
+  $('welcomeOverlay').classList.add('hidden');
   $('appView').classList.remove('hidden');
+  $('heroTitle').textContent = 'Cargando catálogo…';
+  $('heroOverview').textContent = 'Conectando con el servidor…';
   setTab('home');
   await loadLibrary();
 }
@@ -821,22 +652,23 @@ async function loadLibrary() {
       api(`/Users/${encodeURIComponent(userId)}/Items/Latest?IncludeItemTypes=Movie,Series&Fields=${fields}&Limit=20`).catch(() => []),
       api(`/Users/${encodeURIComponent(userId)}/Items/Resume?Limit=15&Fields=${fields}`).catch(() => ({ Items: [] }))
     ]);
-    allItems = allRes.Items || [];
+    allItems = (allRes && allRes.Items) ? allRes.Items : [];
     latestItems = Array.isArray(latestRes) && latestRes.length ? latestRes : allItems.slice(0, 18);
-    resumeItems = resumeRes.Items || [];
+    resumeItems = (resumeRes && resumeRes.Items) ? resumeRes.Items : [];
     const heroCandidates = latestItems.filter(x => x.BackdropImageTags && x.BackdropImageTags.length);
     featuredItem = heroCandidates[0] || latestItems[0] || allItems[0] || null;
     renderHero(featuredItem);
     renderRows();
   } catch (e) {
     $('heroTitle').textContent = 'No se pudo cargar';
-    $('heroOverview').textContent = e.message;
+    $('heroOverview').textContent = 'Error de conexión: ' + e.message;
   }
 }
 
 function renderHero(x) {
   if (!x) {
     $('heroTitle').textContent = 'Tu biblioteca está vacía';
+    $('heroOverview').textContent = '';
     return;
   }
   const hasBackdrop = x.BackdropImageTags && x.BackdropImageTags.length > 0;
@@ -975,7 +807,7 @@ $('tabSeries').onclick = () => setTab('series');
 $('tabSearch').onclick = () => setTab('search');
 $('searchInput').oninput = filterSearch;
 
-/* FICHA DE PERSONA (DIRECTOR / ACTOR) */
+/* FICHA DE PERSONA (BIBLIOTECA + FILMOGRAFÍA COMPLETA EN TMDB) */
 async function openPerson(p) {
   $('personOverlay').classList.remove('hidden');
   $('personName').textContent = p.Name || 'Persona';
@@ -985,8 +817,10 @@ async function openPerson(p) {
   $('personAvatar').onerror = () => { $('personAvatar').style.visibility = 'hidden'; };
   $('personBio').classList.add('hidden');
   $('personBio').textContent = '';
-  $('filmographyTitle').textContent = 'Buscando películas y series…';
+  $('filmographyTitle').textContent = 'Buscando en tu biblioteca…';
   $('filmographyGrid').innerHTML = '';
+  $('tmdbTitle').textContent = 'Buscando filmografía completa…';
+  $('tmdbGrid').innerHTML = '';
 
   try {
     const [personInfo, filmRes] = await Promise.all([
@@ -1001,7 +835,7 @@ async function openPerson(p) {
 
     const items = (filmRes && filmRes.Items) ? filmRes.Items : [];
     $('filmographyTitle').textContent = items.length
-      ? `Títulos en tu biblioteca (${items.length})`
+      ? `En tu biblioteca (${items.length})`
       : 'No hay otros títulos suyos en tu biblioteca';
 
     items.forEach(item => {
@@ -1011,8 +845,78 @@ async function openPerson(p) {
       }));
     });
   } catch (e) {
-    $('filmographyTitle').textContent = 'No se pudo cargar la filmografía';
+    $('filmographyTitle').textContent = 'No se pudo cargar tu biblioteca';
     $('filmographyGrid').innerHTML = `<p class="muted">${e.message}</p>`;
+  }
+
+  try {
+    const searchRes = await fetch(`https://api.themoviedb.org/3/search/person?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=es-ES&query=${encodeURIComponent(p.Name || '')}`);
+    const searchData = await searchRes.json();
+    const match = searchData && searchData.results && searchData.results[0];
+    if (!match) {
+      $('tmdbTitle').textContent = 'Sin resultados adicionales en TMDB';
+      return;
+    }
+
+    const [detailRes, creditsRes] = await Promise.all([
+      fetch(`https://api.themoviedb.org/3/person/${match.id}?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=es-ES`).then(r => r.json()),
+      fetch(`https://api.themoviedb.org/3/person/${match.id}/combined_credits?api_key=${encodeURIComponent(TMDB_API_KEY)}&language=es-ES`).then(r => r.json())
+    ]);
+
+    if (detailRes && detailRes.biography && $('personBio').classList.contains('hidden')) {
+      $('personBio').textContent = detailRes.biography;
+      $('personBio').classList.remove('hidden');
+    }
+
+    const raw = [
+      ...((creditsRes && creditsRes.cast) || []),
+      ...((creditsRes && creditsRes.crew) || []).filter(c => c.job === 'Director')
+    ];
+
+    const seen = new Set();
+    const unique = raw.filter(c => {
+      if (!c.id || seen.has(c.id)) return false;
+      seen.add(c.id);
+      return true;
+    }).sort((a, b) => {
+      const ya = parseInt((a.release_date || a.first_air_date || '0').slice(0, 4), 10) || 0;
+      const yb = parseInt((b.release_date || b.first_air_date || '0').slice(0, 4), 10) || 0;
+      return yb - ya;
+    });
+
+    $('tmdbTitle').textContent = `Filmografía completa (${unique.length})`;
+    unique.slice(0, 60).forEach(c => {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.style.cursor = 'default';
+
+      const media = document.createElement('div');
+      media.className = 'card-media';
+      const img = document.createElement('img');
+      img.loading = 'lazy';
+      const title = c.title || c.name || 'Sin título';
+      const year = (c.release_date || c.first_air_date || '').slice(0, 4);
+      img.alt = title;
+      img.src = c.poster_path ? `https://image.tmdb.org/t/p/w342${c.poster_path}` : '';
+      if (!c.poster_path) img.style.visibility = 'hidden';
+      media.append(img);
+
+      const body = document.createElement('div');
+      body.className = 'card-body';
+      const t = document.createElement('div');
+      t.className = 'card-title';
+      t.textContent = title;
+      const syn = document.createElement('div');
+      syn.className = 'card-synopsis';
+      const role = c.character ? c.character : (c.job === 'Director' ? 'Dirección' : '');
+      syn.textContent = [year, role].filter(Boolean).join(' · ') || (c.media_type === 'tv' ? 'Serie' : 'Película');
+      body.append(t, syn);
+
+      card.append(media, body);
+      $('tmdbGrid').append(card);
+    });
+  } catch (e) {
+    $('tmdbTitle').textContent = 'No se pudo consultar TMDB';
   }
 }
 
@@ -1296,7 +1200,7 @@ $('logout').onclick = () => {
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
   if (saved && saved.base && saved.token && saved.userId) {
-    base = saved.base;
+    base = cleanBase(saved.base);
     token = saved.token;
     userId = saved.userId;
     userName = saved.userName || 'Usuario';
