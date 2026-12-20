@@ -114,42 +114,84 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
   background:var(--accent);border-color:#fff;transform:scale(1.07);
 }
 
-/* Botonera compacta de listas M3U / Gratis (1/4 de tamaño) */
+/* Botonera de listas M3U / Gratis al estilo Netflix (restaurada) */
 .free-tiles{
-  display:flex;
-  flex-wrap:wrap;
-  gap:6px;
-  margin-bottom:12px;
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(122px,1fr));
+  gap:12px;
+  margin-bottom:22px;
 }
 .free-tile{
   background:linear-gradient(145deg,#1d1d24,#141418);
-  border:1.5px solid rgba(255,255,255,.14);
-  border-radius:999px;
-  padding:5px 11px;
+  border:2px solid rgba(255,255,255,.12);
+  border-radius:10px;
+  padding:16px 10px;
   color:#e8e8ee;
   cursor:pointer;
-  display:inline-flex;
-  flex-direction:row;
+  display:flex;
+  flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:5px;
-  white-space:nowrap;
-  transition:transform .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;
+  gap:8px;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
 }
-.free-tile .tile-ico{font-size:13px;line-height:1}
-.free-tile .tile-lbl{font-size:11.5px;font-weight:750;letter-spacing:.2px}
+.free-tile .tile-ico{font-size:28px;line-height:1}
+.free-tile .tile-lbl{font-size:13px;font-weight:800;letter-spacing:.3px;text-align:center}
 .free-tile.active{
   background:linear-gradient(145deg,#e50914,#b20710);
-  border-color:rgba(255,255,255,.55);
+  border-color:rgba(255,255,255,.5);
   color:#fff;
 }
 .free-tile:hover,.free-tile:focus,.free-tile:focus-visible{
-  transform:scale(1.06);
+  transform:scale(1.08);
   border-color:#fff;
   background:linear-gradient(145deg,#e50914,#8f060d);
   color:#fff;
-  box-shadow:0 6px 16px rgba(229,9,20,.45),0 0 0 1.5px #fff;
+  box-shadow:0 12px 30px rgba(229,9,20,.45),0 0 0 2px #fff;
   z-index:10;
+}
+
+/* Canales y pelis de las listas M3U reducidos a ~1/4 de tamaño */
+#freeGrid{
+  grid-template-columns:repeat(auto-fill,minmax(92px,1fr));
+  gap:8px;
+}
+@media(min-width:700px){
+  #freeGrid{
+    grid-template-columns:repeat(auto-fill,minmax(108px,1fr));
+    gap:10px;
+  }
+}
+#freeGrid .card{
+  border-width:2px;
+  border-radius:6px;
+}
+#freeGrid .card img{
+  aspect-ratio:1/1;
+  object-fit:contain;
+  padding:4px;
+  background:#141418;
+}
+#freeGrid .card-preview-badge{
+  width:22px;
+  height:22px;
+  top:4px;
+  right:4px;
+  font-size:9px;
+}
+#freeGrid .card-body{
+  padding:4px 6px 6px;
+  gap:1px;
+}
+#freeGrid .card-title{
+  font-size:11px;
+  font-weight:750;
+}
+#freeGrid .card-synopsis{
+  display:none;
+}
+#freeGrid .card:hover,#freeGrid .card:focus,#freeGrid .card:focus-visible{
+  transform:scale(1.08);
 }
 
 /* Hero Banner estilo Netflix */
@@ -394,7 +436,7 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
     <div class="grid" id="searchGrid"></div>
   </main>
 
-  <!-- SECCIÓN GRATIS / TV CON BOTONES COMPACTOS (1/4 DE TAMAÑO) -->
+  <!-- SECCIÓN GRATIS / TV CON BOTONERA NETFLIX Y CANALES REDUCIDOS -->
   <main id="freeView" class="search-wrap hidden">
     <div class="free-tiles" role="tablist" aria-label="Listas gratuitas">
       <button class="free-tile active" id="btnLoadM3uEs" type="button">
@@ -549,7 +591,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.1.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.2.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
