@@ -32,15 +32,44 @@ input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rg
 input:focus,select:focus{border-color:var(--accent)}
 .check-row{display:flex;align-items:center;gap:8px;margin:14px 0 0;font-size:13px;color:#c7cfe0}
 .check-row input{width:auto;margin:0}
-.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .15s,background .15s}
+.btn{border:0;border-radius:999px;padding:12px 22px;font-weight:750;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s,opacity .15s,background .15s,box-shadow .15s}
 .btn:active{transform:scale(.97)}
 .btn:disabled{opacity:.55;cursor:not-allowed}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 22px rgba(79,140,255,.65)}
 .btn-primary{background:#fff;color:#080a10}
 .btn-primary:hover{background:#e5e9f4}
 .btn-accent{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff;width:100%;margin-top:18px;padding:14px}
 .btn-glass{background:rgba(255,255,255,.14);color:#fff;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12)}
 .btn-glass:hover{background:rgba(255,255,255,.22)}
 #status{margin-top:14px;padding:11px 13px;border-radius:12px;background:#090c14;color:#b8c3d9;font-size:13px;white-space:pre-wrap;border:1px solid var(--line)}
+
+/* Selector Móvil vs TV */
+.mode-backdrop{
+  position:fixed;inset:0;z-index:100001;
+  background:radial-gradient(ellipse at 50% 0%,#1a2248 0%,#05060b 70%);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+.mode-box{
+  width:100%;max-width:680px;text-align:center;
+}
+.mode-box h2{font-size:clamp(24px,4.5vw,36px);font-weight:900;margin:0 0 10px}
+.mode-box p{color:var(--muted);margin:0 0 28px;font-size:15px}
+.mode-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.mode-card{
+  background:rgba(15,18,29,.92);border:2px solid rgba(255,255,255,.14);
+  border-radius:20px;padding:28px 22px;cursor:pointer;color:#fff;
+  transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+}
+.mode-card:hover,.mode-card:focus-visible{
+  transform:translateY(-4px) scale(1.03);
+  border-color:#fff;
+  box-shadow:0 20px 50px rgba(79,140,255,.35);
+  outline:none;
+}
+.mode-icon{font-size:48px;line-height:1}
+.mode-title{font-size:20px;font-weight:850}
+.mode-desc{font-size:13px;color:var(--muted);line-height:1.4}
 
 /* App Navbar */
 .navbar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(16px,4vw,48px);background:linear-gradient(to bottom,rgba(6,7,12,.94),rgba(6,7,12,0));transition:background .25s}
@@ -49,40 +78,100 @@ input:focus,select:focus{border-color:var(--accent)}
 .nav-brand{font-size:20px;font-weight:900;letter-spacing:2.5px;cursor:pointer;white-space:nowrap}
 .nav-brand span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .nav-links{display:flex;gap:14px;font-size:14px;color:var(--muted)}
-.nav-links button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 4px;font-weight:600}
-.nav-links button.active,.nav-links button:hover{color:#fff}
-.nav-right{display:flex;align-items:center;gap:10px}
-.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
-.icon-btn:hover{background:rgba(255,255,255,.22)}
+.nav-links button{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:6px 8px;font-weight:600;border-radius:999px;transition:color .15s,background .15s}
+.nav-links button.active,.nav-links button:hover,.nav-links button:focus-visible{color:#fff;background:rgba(255,255,255,.12);outline:none}
+.nav-right{display:flex;align-items:center;gap:8px}
+.icon-btn{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.icon-btn:hover,.icon-btn:focus-visible{background:rgba(255,255,255,.24);border-color:#fff;outline:none}
 
-/* Hero Banner */
-.hero{position:relative;min-height:66vh;max-height:740px;display:flex;align-items:flex-end;padding:96px clamp(16px,4vw,48px) 44px;background-size:cover;background-position:center 22%;overflow:hidden}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 4%,rgba(6,7,12,.68) 42%,rgba(6,7,12,.25) 100%),linear-gradient(to right,rgba(6,7,12,.92) 0%,rgba(6,7,12,.5) 45%,rgba(6,7,12,.05) 100%)}
-.hero-content{position:relative;z-index:2;max-width:640px}
+/* Hero Banner con animación Ken Burns + vídeo preview */
+@keyframes kenBurns{
+  0%{transform:scale(1) translate3d(0,0,0)}
+  50%{transform:scale(1.08) translate3d(-1.5%,-1%,0)}
+  100%{transform:scale(1) translate3d(0,0,0)}
+}
+.hero{position:relative;min-height:68vh;max-height:760px;display:flex;align-items:flex-end;padding:96px clamp(16px,4vw,48px) 48px;overflow:hidden;background:#080a10}
+.hero-bg-img{
+  position:absolute;inset:0;width:100%;height:100%;
+  background-size:cover;background-position:center 22%;
+  animation:kenBurns 22s ease-in-out infinite;
+  will-change:transform;
+}
+#heroVideo{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;opacity:0;transition:opacity 1.2s ease;
+  pointer-events:none;
+}
+#heroVideo.playing{opacity:1}
+.hero::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(to top,var(--bg) 4%,rgba(6,7,12,.68) 42%,rgba(6,7,12,.22) 100%),
+             linear-gradient(to right,rgba(6,7,12,.92) 0%,rgba(6,7,12,.48) 45%,rgba(6,7,12,.05) 100%);
+}
+.hero-content{position:relative;z-index:2;max-width:650px}
 .hero-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(79,140,255,.22);border:1px solid rgba(79,140,255,.45);color:#cfe0ff;font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:12px}
-.hero-title{font-size:clamp(30px,5.2vw,56px);font-weight:900;line-height:1.05;margin:0 0 12px;letter-spacing:-.5px;text-shadow:0 4px 20px rgba(0,0,0,.6)}
+.hero-title{font-size:clamp(30px,5.2vw,58px);font-weight:900;line-height:1.05;margin:0 0 12px;letter-spacing:-.5px;text-shadow:0 4px 20px rgba(0,0,0,.6)}
 .meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:#d6dced;font-size:13px;font-weight:600;margin-bottom:12px}
 .pill{padding:2px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.26);font-size:11px;letter-spacing:.4px}
 .star{color:var(--gold)}
 .hero-overview{color:#cfd5e6;font-size:15px;line-height:1.5;margin:0 0 22px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
 
-/* Rows & Cards con sinopsis */
+/* Rows & Cards con animación hover/focus estilo Netflix */
 .content{padding:6px 0 60px;position:relative;z-index:3}
 .section{margin:24px 0 10px}
 .section-title{font-size:19px;font-weight:800;margin:0 clamp(16px,4vw,48px) 12px;letter-spacing:.2px;display:flex;align-items:center;gap:8px}
-.rail{display:flex;gap:14px;overflow-x:auto;padding:4px clamp(16px,4vw,48px) 16px;scroll-snap-type:x proximity;scrollbar-width:none}
+.rail{display:flex;gap:14px;overflow-x:auto;padding:12px clamp(16px,4vw,48px) 22px;scroll-snap-type:x proximity;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.card{flex:0 0 156px;scroll-snap-align:start;cursor:pointer;position:relative;border-radius:14px;overflow:hidden;background:var(--surface);border:2px solid transparent;transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;display:flex;flex-direction:column}
+.card{
+  flex:0 0 156px;scroll-snap-align:start;cursor:pointer;position:relative;
+  border-radius:14px;overflow:hidden;background:var(--surface);
+  border:2px solid transparent;
+  transition:transform .26s cubic-bezier(.22,1,.36,1),border-color .22s ease,box-shadow .26s ease;
+  display:flex;flex-direction:column;
+}
 @media(min-width:700px){.card{flex:0 0 184px}}
-.card:hover,.card:focus{transform:scale(1.04);border-color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.65);outline:none;z-index:2}
-.card-media{position:relative;width:100%}
-.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#161b2c}
+.card-media{position:relative;width:100%;overflow:hidden}
+.card img{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;background:#161b2c;transition:transform .45s ease}
+.card-preview-badge{
+  position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;
+  background:rgba(0,0,0,.72);border:1px solid rgba(255,255,255,.55);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:12px;
+  opacity:0;transform:scale(.8);transition:opacity .2s ease,transform .2s ease;
+}
+.card:hover,.card:focus,.card:focus-visible{
+  transform:scale(1.07);
+  border-color:#fff;
+  box-shadow:0 16px 38px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.3);
+  outline:none;z-index:10;
+}
+.card:hover img,.card:focus img,.card:focus-visible img{transform:scale(1.08)}
+.card:hover .card-preview-badge,.card:focus .card-preview-badge,.card:focus-visible .card-preview-badge{
+  opacity:1;transform:scale(1);
+}
 .card-body{padding:9px 10px 11px;display:flex;flex-direction:column;gap:4px}
 .card-title{font-size:13.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card-synopsis{font-size:11.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
 .progress-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.22)}
 .progress-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+/* MODO TV (Optimizado para mando a distancia) */
+body.tv-mode{font-size:18px}
+body.tv-mode .navbar{padding:18px 48px}
+body.tv-mode .nav-brand{font-size:26px}
+body.tv-mode .nav-links{font-size:17px;gap:20px}
+body.tv-mode .section-title{font-size:24px;margin-bottom:14px}
+body.tv-mode .rail{gap:20px;padding:16px 48px 28px}
+body.tv-mode .card{flex:0 0 215px;border-radius:16px}
+body.tv-mode .card-title{font-size:16px}
+body.tv-mode .card-synopsis{font-size:13px}
+body.tv-mode .card:focus,body.tv-mode .card:focus-visible{
+  transform:scale(1.12);
+  border:3px solid #fff;
+  box-shadow:0 22px 50px rgba(0,0,0,.9),0 0 26px rgba(79,140,255,.65);
+}
+body.tv-mode .hero{min-height:74vh}
+body.tv-mode .btn{font-size:17px;padding:14px 28px}
 
 /* Search grid */
 .search-wrap{padding:86px clamp(16px,4vw,48px) 48px}
@@ -111,13 +200,153 @@ input:focus,select:focus{border-color:var(--accent)}
 .person-chip{background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.4);color:#e6eeff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
 .person-chip:hover,.person-chip:focus{background:rgba(79,140,255,.3);border-color:#fff;outline:none}
 
-/* Cast Grid (todos los actores, clicables) */
+/* Cast Grid */
 .cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px}
 .cast-card{text-align:center;cursor:pointer;padding:8px 4px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
 .cast-card:hover,.cast-card:focus{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);outline:none}
 .cast-photo{width:74px;height:74px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);margin:0 auto 7px;display:block;border:1px solid var(--line)}
 .cast-name{font-size:12px;font-weight:700;color:#fff;line-height:1.25}
 .cast-role{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+
+/* Person Filmography Modal */
+#personOverlay{z-index:120}
+.person-header{display:flex;align-items:center;gap:18px;padding:28px 24px 18px;border-bottom:1px solid var(--line)}
+.person-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);border:2px solid rgba(79,140,255,.55);flex:0 0 92px}
+.person-info h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);font-weight:900}
+.person-bio{color:#cfd5e6;font-size:13.5px;line-height:1.5;margin:10px 0 0;max-height:120px;overflow-y:auto}
+.filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;padding:6px 0 24px}
+
+/* Episodes */
+.ep-list{display:flex;flex-direction:column;gap:12px}
+.ep-card{display:flex;gap:14px;align-items:center;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;transition:border-color .15s,background .15s}
+.ep-card:hover,.ep-card:focus{border-color:var(--accent);background:#1d243b;outline:none}
+.ep-thumb{width:130px;flex:0 0 130px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#0c0f18}
+.ep-info{min-width:0;flex:1}
+.ep-title{font-weight:750;font-size:14px;margin-bottom:4px}
+.ep-overview{font-size:12px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:480px){.ep-thumb{width:104px;flex:0 0 104px}}
+
+/* Fullscreen Player Overlay */
+#playerOverlay{
+  position:fixed;
+  top:0;left:0;right:0;bottom:0;
+  width:100vw;height:100vh;height:100dvh;
+  z-index:99999;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  overflow:hidden;
+}
+.player-top{
+  position:absolute;top:0;left:0;right:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 20px;
+  background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));
+}
+.player-title{font-weight:750;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 8px #000}
+.player-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.player-select{
+  width:auto;max-width:190px;padding:7px 12px;border-radius:999px;
+  background:rgba(15,18,29,.88);border:1px solid rgba(255,255,255,.22);
+  color:#fff;font-size:12.5px;font-weight:650;cursor:pointer;
+}
+#player{
+  width:100%;height:100%;max-width:100vw;max-height:100vh;max-height:100dvh;
+  object-fit:contain;background:#000;display:block;
+}
+#player::cue{background:rgba(0,0,0,.68);color:#fff;font-size:1.05em;line-height:1.3;text-shadow:0 1px 4px #000}
+
+/* Cartel de bienvenida tras registro */
+.welcome-backdrop{
+  position:fixed;inset:0;z-index:100000;
+  background:rgba(4,5,9,.82);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.welcome-box{
+  width:100%;max-width:400px;background:rgba(15,18,29,.96);
+  border:1px solid rgba(79,140,255,.45);border-radius:20px;
+  padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.75);
+}
+.welcome-box h2{margin:0 0 12px;font-size:22px;font-weight:850;color:#fff}
+.welcome-box p{margin:0 0 22px;color:#cfd5e6;font-size:15px}
+
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-card">
+    <div class="brand">RANO<span>MAX</span></div>
+    <p>Inicia sesión o crea tu cuenta gratuita para entrar en RANO MAX.</p>
+    <label for="server" class="hidden">Dirección del servidor</label>
+    <input id="server" type="hidden" value="https://toni-k50in-1.tail49deaa.ts.net">
+    <label for="username">Usuario</label>
+    <input id="username" autocomplete="username" placeholder="Elige o escribe tu usuario">
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+    <label class="check-row">
+      <input type="checkbox" id="remember" checked>
+      Recordar sesión en este dispositivo (no guarda tu contraseña)
+    </label>
+    <button class="btn btn-accent" id="connect">Entrar</button>
+    <button class="btn btn-glass" id="register" type="button" style="width:100%;margin-top:10px" onclick="authWithRanoMax('register')">Crear cuenta nueva</button>
+    <div id="status" role="status">Listo para conectar.</div>
+  </div>
+</div>
+
+<div id="welcomeOverlay" class="welcome-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="welcome-box">
+    <h2>¡Cuenta creada!</h2>
+    <p>Gracias por Registrarse en RNTV</p>
+    <button class="btn btn-accent" id="welcomeOk" type="button" style="margin-top:0">Continuar</button>
+  </div>
+</div>
+
+<!-- SELECTOR DE MODO: MÓVIL vs TV -->
+<div id="modeOverlay" class="mode-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="mode-box">
+    <h2>¿Cómo vas a usar <span style="color:var(--accent)">RANO MAX</span>?</h2>
+    <p>Elige tu experiencia. Puedes cambiarla en cualquier momento desde el menú superior.</p>
+    <div class="mode-grid">
+      <button type="button" class="mode-card" id="chooseMobile">
+        <div class="mode-icon">📱</div>
+        <div class="mode-title">Modo Móvil</div>
+        <div class="mode-desc">Interfaz táctil rápida y ligera, ideal para usar con el dedo en tu teléfono o tablet.</div>
+      </button>
+      <button type="button" class="mode-card" id="chooseTv">
+        <div class="mode-icon">📺</div>
+        <div class="mode-title">Modo Televisión</div>
+        <div class="mode-desc">Diseño amplio tipo Netflix con foco brillante para mando a distancia y animaciones al seleccionar.</div>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <header class="navbar" id="navbar">
+    <div class="nav-left">
+      <div class="nav-brand" id="goHome">RANO<span>MAX</span></div>
+      <nav class="nav-links">
+        <button id="tabHome" class="active">Inicio</button>
+        <button id="tabMovies">Películas</button>
+        <button id="tabSeries">Series</button>
+        <button id="tabSearch">Buscar</button>
+      </nav>
+    </div>
+    <div class="nav-right">
+      <button class="icon-btn" id="switchModeBtn" type="button" title="Cambiar entre Móvil y TV">📱 Móvil</button>
+      <button class="icon-btn" id="logout">Salir</button>
+    </div>
+  </header>
+
+  <main id="homeView">
+    <section class="hero" id="hero">
+      <div class="hero-bg-img" id="heroBgImg"></div>
+      <video id="heroVideo" mu(--muted);line-height:1.25;margin-top:2px}
 
 /* Person Filmography Modal */
 #personOverlay{z-index:120}
