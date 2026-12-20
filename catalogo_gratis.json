@@ -1,0 +1,16 @@
+[
+  {
+    "title": "La noche de los muertos vivientes",
+    "year": "1968",
+    "overview": "Clásico del cine de terror de dominio público.",
+    "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg/400px-Night_of_the_Living_Dead_%281968%29_theatrical_poster.jpg",
+    "url": "https://archive.org/download/night_of_the_living_dead/night_of_the_living_dead_512kb.mp4"
+  },
+  {
+    "title": "Big Buck Bunny",
+    "year": "2008",
+    "overview": "Cortometraje de animación de código abierto (Creative Commons).",
+    "poster": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Big_buck_bunny_poster_big.jpg/400px-Big_buck_bunny_poster_big.jpg",
+    "url": "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+  }
+]
