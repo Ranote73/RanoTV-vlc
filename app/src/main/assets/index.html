@@ -104,6 +104,41 @@ input:focus,select:focus{border-color:var(--accent)}
   .nav-right{order:0}
 }
 
+/* Botonera de iconos para listas Gratis / TV */
+.free-tiles{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(98px,1fr));
+  gap:12px;
+  margin-bottom:20px;
+}
+.free-tile{
+  background:rgba(255,255,255,.06);
+  border:1.5px solid rgba(255,255,255,.12);
+  border-radius:16px;
+  padding:14px 8px;
+  color:#fff;
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.free-tile .tile-ico{font-size:28px;line-height:1}
+.free-tile .tile-lbl{font-size:12px;font-weight:750;letter-spacing:.2px;text-align:center}
+.free-tile:hover,.free-tile:focus-visible{
+  transform:translateY(-2px);
+  background:rgba(79,140,255,.22);
+  border-color:#fff;
+  outline:none;
+}
+.free-tile.active{
+  background:linear-gradient(135deg,rgba(79,140,255,.9),rgba(138,79,255,.9));
+  border-color:#fff;
+  box-shadow:0 10px 24px rgba(79,140,255,.35);
+}
+
 /* Hero Banner con animación Ken Burns ligera */
 @keyframes kenBurns{
   0%{transform:scale(1) translate3d(0,0,0)}
@@ -188,7 +223,7 @@ body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
 
 /* Search & Free grid */
 .search-wrap{padding:118px clamp(16px,4vw,48px) 48px}
-.search-bar{max-width:520px;margin-bottom:22px}
+.search-bar{max-width:520px;margin-bottom:18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
 
@@ -374,21 +409,38 @@ body.tv-mode #appView .btn{font-size:17px;padding:14px 28px}
     <div class="grid" id="searchGrid"></div>
   </main>
 
+  <!-- SECCIÓN GRATIS / TV SOLO CON ICONOS -->
   <main id="freeView" class="search-wrap hidden">
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px">
-      <button class="btn btn-primary" id="btnLoadM3uTdt" type="button">📺 TDT España</button>
-      <button class="btn btn-glass" id="btnLoadM3uSpa" type="button">🌎 Español (IPTV-org)</button>
-      <button class="btn btn-glass" id="btnLoadM3uRadio" type="button">📻 Radio</button>
-      <button class="btn btn-glass" id="btnLoadJson" type="button">🎬 Mis Pelis Gratis</button>
-    </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px;max-width:720px">
-      <input id="m3uUrlInput" placeholder="Pega una URL de lista .m3u / .m3u8 (opcional)…" style="flex:1;min-width:220px">
-      <button class="btn btn-glass" id="btnCustomM3u" type="button">Cargar lista</button>
+    <div class="free-tiles" role="tablist" aria-label="Listas gratuitas">
+      <button class="free-tile active" id="btnLoadM3uEs" type="button">
+        <span class="tile-ico">🇪🇸</span>
+        <span class="tile-lbl">España</span>
+      </button>
+      <button class="free-tile" id="btnLoadM3uTdt" type="button">
+        <span class="tile-ico">📺</span>
+        <span class="tile-lbl">TDT</span>
+      </button>
+      <button class="free-tile" id="btnLoadM3uSpa" type="button">
+        <span class="tile-ico">🌎</span>
+        <span class="tile-lbl">Español</span>
+      </button>
+      <button class="free-tile" id="btnLoadFreeTv" type="button">
+        <span class="tile-ico">🌍</span>
+        <span class="tile-lbl">Free-TV</span>
+      </button>
+      <button class="free-tile" id="btnLoadM3uRadio" type="button">
+        <span class="tile-ico">📻</span>
+        <span class="tile-lbl">Radio</span>
+      </button>
+      <button class="free-tile" id="btnLoadJson" type="button">
+        <span class="tile-ico">🎬</span>
+        <span class="tile-lbl">Mis Pelis</span>
+      </button>
     </div>
     <div class="search-bar">
-      <input id="freeSearchInput" placeholder="Filtrar canales o películas…">
+      <input id="freeSearchInput" placeholder="Buscar canal o película…">
     </div>
-    <div id="freeStatus" class="muted" style="margin-bottom:14px;font-size:13.5px">Elige una lista arriba para cargar canales y películas gratuitas.</div>
+    <div id="freeStatus" class="muted" style="margin-bottom:14px;font-size:13.5px">Toca un icono para abrir su lista.</div>
     <div class="grid" id="freeGrid"></div>
   </main>
 </div>
@@ -476,9 +528,12 @@ const STORAGE_KEY = 'ranomax_session_v3';
 const MODE_KEY = 'ranomax_ui_mode';
 const AUTH_URL = DEFAULT_SERVER + '/auth';
 const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
+
 const FREE_JSON_URL = 'https://raw.githubusercontent.com/Ranote73/RanoTV-vlc/main/catalogo_gratis.json';
+const ES_M3U_URL = 'https://iptv-org.github.io/iptv/countries/es.m3u';
 const TDT_M3U_URL = 'https://www.tdtchannels.com/lists/tv.m3u8';
 const SPA_M3U_URL = 'https://iptv-org.github.io/iptv/languages/spa.m3u';
+const FREETV_M3U_URL = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
 const RADIO_M3U_URL = 'https://www.tdtchannels.com/lists/radio.m3u8';
 
 let base = DEFAULT_SERVER, token = '', userId = '', userName = '';
@@ -493,7 +548,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.6.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="4.7.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -826,7 +881,7 @@ function setTab(tab) {
   } else if (tab === 'free') {
     $('tabFree').classList.add('active');
     $('freeView').classList.remove('hidden');
-    if (!freeItems.length) loadM3uList(TDT_M3U_URL, 'btnLoadM3uTdt');
+    if (!freeItems.length) loadM3uList(ES_M3U_URL, 'btnLoadM3uEs');
   } else {
     if (tab === 'movies') $('tabMovies').classList.add('active');
     if (tab === 'series') $('tabSeries').classList.add('active');
@@ -861,11 +916,25 @@ $('tabFree').onclick = () => setTab('free');
 $('tabSearch').onclick = () => setTab('search');
 $('searchInput').oninput = filterSearch;
 
-/* ===== SECCIÓN GRATIS / TV (LISTAS M3U ACTUALIZADAS + JSON GITHUB) ===== */
+/* ===== SECCIÓN GRATIS / TV (ICONOS + ANTI-CORS + VLC) ===== */
 function setFreeActiveBtn(activeId) {
-  ['btnLoadM3uTdt','btnLoadM3uSpa','btnLoadM3uRadio','btnLoadJson'].forEach(id => {
-    if ($(id)) $(id).className = (id === activeId) ? 'btn btn-primary' : 'btn btn-glass';
+  ['btnLoadM3uEs','btnLoadM3uTdt','btnLoadM3uSpa','btnLoadFreeTv','btnLoadM3uRadio','btnLoadJson'].forEach(id => {
+    if ($(id)) $(id).classList.toggle('active', id === activeId);
   });
+}
+
+async function fetchTextWithFallback(url) {
+  try {
+    const r = await fetch(url);
+    if (r.ok) {
+      const t = await r.text();
+      if (t && t.length > 20) return t;
+    }
+  } catch (_) {}
+  const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
+  const r2 = await fetch(proxyUrl);
+  if (!r2.ok) throw new Error(`No se pudo descargar la lista (${r2.status})`);
+  return await r2.text();
 }
 
 function renderFreeGrid(list) {
@@ -927,17 +996,16 @@ function playExternalUrl(url, title) {
 
 async function loadFreeJson() {
   setFreeActiveBtn('btnLoadJson');
-  $('freeStatus').textContent = 'Cargando tus películas gratuitas desde GitHub…';
+  $('freeStatus').textContent = 'Cargando tus películas gratuitas…';
+  $('freeGrid').innerHTML = '';
   try {
-    const r = await fetch(FREE_JSON_URL + '?t=' + Date.now());
-    if (!r.ok) throw new Error('No se encontró catalogo_gratis.json en tu GitHub');
-    const data = await r.json();
+    const text = await fetchTextWithFallback(FREE_JSON_URL + '?t=' + Date.now());
+    const data = JSON.parse(text);
     freeItems = Array.isArray(data) ? data : [];
-    $('freeStatus').textContent = `${freeItems.length} títulos gratuitos cargados.`;
+    $('freeStatus').textContent = `${freeItems.length} títulos disponibles.`;
     renderFreeGrid(freeItems);
   } catch (e) {
-    $('freeStatus').textContent = 'Error: ' + e.message;
-    $('freeGrid').innerHTML = '';
+    $('freeStatus').textContent = 'No se encontró catalogo_gratis.json en tu GitHub.';
   }
 }
 
@@ -970,28 +1038,25 @@ function parseM3U(text) {
 
 async function loadM3uList(url, activeBtnId = '') {
   setFreeActiveBtn(activeBtnId);
-  $('freeStatus').textContent = 'Cargando lista IPTV actualizada…';
+  $('freeStatus').textContent = 'Descargando canales actualizados…';
+  $('freeGrid').innerHTML = '';
   try {
-    const r = await fetch(url);
-    if (!r.ok) throw new Error(`No se pudo cargar la lista (${r.status})`);
-    const text = await r.text();
+    const text = await fetchTextWithFallback(url);
     freeItems = parseM3U(text);
-    $('freeStatus').textContent = `${freeItems.length} canales/enlaces cargados.`;
+    if (!freeItems.length) throw new Error('La lista se descargó pero no contenía canales válidos.');
+    $('freeStatus').textContent = `${freeItems.length} canales cargados. Toca cualquiera para abrir en VLC.`;
     renderFreeGrid(freeItems);
   } catch (e) {
-    $('freeStatus').textContent = 'Error al cargar lista M3U: ' + e.message;
-    $('freeGrid').innerHTML = '';
+    $('freeStatus').textContent = 'Error al cargar lista: ' + e.message;
   }
 }
 
+$('btnLoadM3uEs').onclick = () => loadM3uList(ES_M3U_URL, 'btnLoadM3uEs');
 $('btnLoadM3uTdt').onclick = () => loadM3uList(TDT_M3U_URL, 'btnLoadM3uTdt');
 $('btnLoadM3uSpa').onclick = () => loadM3uList(SPA_M3U_URL, 'btnLoadM3uSpa');
+$('btnLoadFreeTv').onclick = () => loadM3uList(FREETV_M3U_URL, 'btnLoadFreeTv');
 $('btnLoadM3uRadio').onclick = () => loadM3uList(RADIO_M3U_URL, 'btnLoadM3uRadio');
 $('btnLoadJson').onclick = loadFreeJson;
-$('btnCustomM3u').onclick = () => {
-  const u = $('m3uUrlInput').value.trim();
-  if (u) loadM3uList(u, '');
-};
 $('freeSearchInput').oninput = () => {
   const q = $('freeSearchInput').value.trim().toLowerCase();
   const filtered = q
