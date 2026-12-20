@@ -114,40 +114,41 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
   background:var(--accent);border-color:#fff;transform:scale(1.07);
 }
 
-/* Botonera de listas M3U / Gratis al estilo Netflix */
+/* Botonera compacta de listas M3U / Gratis (1/4 de tamaño) */
 .free-tiles{
-  display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(122px,1fr));
-  gap:12px;
-  margin-bottom:22px;
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-bottom:12px;
 }
 .free-tile{
   background:linear-gradient(145deg,#1d1d24,#141418);
-  border:2px solid rgba(255,255,255,.12);
-  border-radius:10px;
-  padding:16px 10px;
+  border:1.5px solid rgba(255,255,255,.14);
+  border-radius:999px;
+  padding:5px 11px;
   color:#e8e8ee;
   cursor:pointer;
-  display:flex;
-  flex-direction:column;
+  display:inline-flex;
+  flex-direction:row;
   align-items:center;
   justify-content:center;
-  gap:8px;
-  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+  gap:5px;
+  white-space:nowrap;
+  transition:transform .15s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;
 }
-.free-tile .tile-ico{font-size:28px;line-height:1}
-.free-tile .tile-lbl{font-size:13px;font-weight:800;letter-spacing:.3px;text-align:center}
+.free-tile .tile-ico{font-size:13px;line-height:1}
+.free-tile .tile-lbl{font-size:11.5px;font-weight:750;letter-spacing:.2px}
 .free-tile.active{
   background:linear-gradient(145deg,#e50914,#b20710);
-  border-color:rgba(255,255,255,.5);
+  border-color:rgba(255,255,255,.55);
   color:#fff;
 }
 .free-tile:hover,.free-tile:focus,.free-tile:focus-visible{
-  transform:scale(1.08);
+  transform:scale(1.06);
   border-color:#fff;
   background:linear-gradient(145deg,#e50914,#8f060d);
   color:#fff;
-  box-shadow:0 12px 30px rgba(229,9,20,.45),0 0 0 2px #fff;
+  box-shadow:0 6px 16px rgba(229,9,20,.45),0 0 0 1.5px #fff;
   z-index:10;
 }
 
@@ -227,7 +228,7 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
 
 /* Search & Free grid */
 .search-wrap{padding:106px clamp(18px,4vw,48px) 52px}
-.search-bar{max-width:540px;margin-bottom:18px}
+.search-bar{max-width:540px;margin-bottom:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
 
@@ -393,7 +394,7 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
     <div class="grid" id="searchGrid"></div>
   </main>
 
-  <!-- SECCIÓN GRATIS / TV CON BOTONES ESTILO NETFLIX -->
+  <!-- SECCIÓN GRATIS / TV CON BOTONES COMPACTOS (1/4 DE TAMAÑO) -->
   <main id="freeView" class="search-wrap hidden">
     <div class="free-tiles" role="tablist" aria-label="Listas gratuitas">
       <button class="free-tile active" id="btnLoadM3uEs" type="button">
@@ -548,7 +549,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.0.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.1.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
