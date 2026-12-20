@@ -1,5 +1,6 @@
 package com.ranomax.app;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -24,8 +25,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
+import org.videolan.libvlc.RendererDiscoverer;
+import org.videolan.libvlc.RendererItem;
 import org.videolan.libvlc.util.VLCVideoLayout;
 import java.util.ArrayList;
+import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity {
 
@@ -48,6 +52,11 @@ public class PlayerActivity extends AppCompatActivity {
 
     private String streamUrl = "";
     private String videoTitle = "RANO MAX";
+
+    // Buscador de televisores / Chromecast integrado en LibVLC
+    private final List<RendererDiscoverer> discoverers = new ArrayList<>();
+    private final List<RendererItem> foundRenderers = new ArrayList<>();
+    private RendererItem activeRenderer = null;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable hideControlsRunnable = () -> {
@@ -106,12 +115,11 @@ public class PlayerActivity extends AppCompatActivity {
         indBg.setCornerRadius(dp(24));
         indicatorText.setBackground(indBg);
         indicatorText.setVisibility(View.GONE);
-        FrameLayout.LayoutParams indParams = new FrameLayout.LayoutParams(
+        root.addView(indicatorText, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT,
                 Gravity.CENTER
-        );
-        root.addView(indicatorText, indParams);
+        ));
 
         // Barra superior (Atrás + Título + Play/Pausa + Enviar a TV)
         topBar = new LinearLayout(this);
@@ -149,7 +157,7 @@ public class PlayerActivity extends AppCompatActivity {
         playPauseBtn.setOnClickListener(v -> togglePlayPause());
         topBar.addView(playPauseBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        // Botón Enviar señal a TV / app externa (Cast / Web Video Cast / VLC)
+        // Botón Enviar señal a TV (buscador Wi-Fi integrado)
         TextView castBtn = new TextView(this);
         castBtn.setText("📺 TV");
         castBtn.setTextColor(Color.WHITE);
@@ -160,7 +168,7 @@ public class PlayerActivity extends AppCompatActivity {
         castBg.setColor(0xFF4F8CFF);
         castBg.setCornerRadius(dp(20));
         castBtn.setBackground(castBg);
-        castBtn.setOnClickListener(v -> castVideo());
+        castBtn.setOnClickListener(v -> showCastDialog());
         LinearLayout.LayoutParams castParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -197,7 +205,126 @@ public class PlayerActivity extends AppCompatActivity {
         media.release();
         mediaPlayer.play();
 
+        startRendererDiscovery();
         scheduleHideControls();
+    }
+
+    private void startRendererDiscovery() {
+        try {
+            RendererDiscoverer.Description[] list = RendererDiscoverer.list(libVLC);
+            if (list == null) return;
+            for (RendererDiscoverer.Description desc : list) {
+                RendererDiscoverer discoverer = new RendererDiscoverer(libVLC, desc.name);
+                discoverer.setEventListener(event -> {
+                    if (event.type == RendererDiscoverer.Event.ItemAdded) {
+                        RendererItem item = event.getItem();
+                        if (item != null && !containsRenderer(item)) {
+                            item.retain();
+                            runOnUiThread(() -> foundRenderers.add(item));
+                        }
+                    } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
+                        RendererItem item = event.getItem();
+                        if (item != null) {
+                            runOnUiThread(() -> removeRenderer(item));
+                        }
+                    }
+                });
+                discoverer.start();
+                discoverers.add(discoverer);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean containsRenderer(RendererItem target) {
+        for (RendererItem item : foundRenderers) {
+            if (item.name != null && item.name.equals(target.name)) return true;
+        }
+        return false;
+    }
+
+    private void removeRenderer(RendererItem target) {
+        for (int i = foundRenderers.size() - 1; i >= 0; i--) {
+            RendererItem item = foundRenderers.get(i);
+            if (item.name != null && item.name.equals(target.name)) {
+                item.release();
+                foundRenderers.remove(i);
+            }
+        }
+    }
+
+    private void stopRendererDiscovery() {
+        for (RendererDiscoverer d : discoverers) {
+            try {
+                d.stop();
+                d.release();
+            } catch (Exception ignored) {
+            }
+        }
+        discoverers.clear();
+        for (RendererItem item : foundRenderers) {
+            try {
+                item.release();
+            } catch (Exception ignored) {
+            }
+        }
+        foundRenderers.clear();
+    }
+
+    private void showCastDialog() {
+        List<String> options = new ArrayList<>();
+        final int rendererCount = foundRenderers.size();
+
+        for (RendererItem item : foundRenderers) {
+            boolean isCurrent = activeRenderer != null && activeRenderer.name.equals(item.name);
+            String label = "📺 " + (item.displayName != null ? item.displayName : item.name);
+            if (isCurrent) label += " (Conectado)";
+            options.add(label);
+        }
+
+        if (activeRenderer != null) {
+            options.add("📱 Volver a este móvil");
+        }
+        options.add("↗ Abrir en otra app (VLC / Web Video Cast)");
+
+        String title = rendererCount > 0
+                ? "Enviar señal a la TV"
+                : "Sin TVs Cast detectadas en tu Wi-Fi";
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                    if (which < rendererCount) {
+                        RendererItem selected = foundRenderers.get(which);
+                        activeRenderer = selected;
+                        mediaPlayer.setRenderer(selected);
+                        showIndicator("📺 Enviando a " + selected.displayName);
+                    } else if (activeRenderer != null && which == rendererCount) {
+                        activeRenderer = null;
+                        mediaPlayer.setRenderer(null);
+                        showIndicator("📱 Reproduciendo en el móvil");
+                    } else {
+                        openExternalCast();
+                    }
+                })
+                .setNegativeButton("Cancelar", null)
+                .show();
+    }
+
+    private void openExternalCast() {
+        try {
+            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+                playPauseBtn.setImageResource(android.R.drawable.ic_media_play);
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(Uri.parse(streamUrl), "video/*");
+            intent.putExtra("title", videoTitle);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(Intent.createChooser(intent, "Enviar / reproducir en…"));
+        } catch (Exception e) {
+            Toast.makeText(this, "No se encontró una app para enviar a la TV", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private boolean handleTouch(View v, MotionEvent event) {
@@ -221,14 +348,12 @@ public class PlayerActivity extends AppCompatActivity {
                     isDragging = true;
                     float ratio = deltaY / (height * 0.7f);
                     if (startX < width / 2f) {
-                        // Lado izquierdo: Brillo
                         float newBrightness = Math.max(0.02f, Math.min(1.0f, startBrightness + ratio));
                         WindowManager.LayoutParams params = getWindow().getAttributes();
                         params.screenBrightness = newBrightness;
                         getWindow().setAttributes(params);
                         showIndicator("☀ Brillo: " + Math.round(newBrightness * 100) + "%");
                     } else {
-                        // Lado derecho: Volumen
                         int newVol = Math.max(0, Math.min(maxVolume, startVolume + Math.round(ratio * maxVolume)));
                         audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0);
                         int pct = Math.round((newVol * 100f) / Math.max(1, maxVolume));
@@ -288,22 +413,6 @@ public class PlayerActivity extends AppCompatActivity {
         }
     }
 
-    private void castVideo() {
-        try {
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                mediaPlayer.pause();
-                playPauseBtn.setImageResource(android.R.drawable.ic_media_play);
-            }
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(Uri.parse(streamUrl), "video/*");
-            intent.putExtra("title", videoTitle);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(Intent.createChooser(intent, "Enviar / reproducir en…"));
-        } catch (Exception e) {
-            Toast.makeText(this, "No se encontró una app para enviar a la TV", Toast.LENGTH_SHORT).show();
-        }
-    }
-
     private void hideSystemUI() {
         getWindow().getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -316,6 +425,7 @@ public class PlayerActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         handler.removeCallbacksAndMessages(null);
+        stopRendererDiscovery();
         if (mediaPlayer != null) {
             mediaPlayer.stop();
             mediaPlayer.detachViews();
