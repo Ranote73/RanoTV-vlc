@@ -103,16 +103,29 @@ input:focus,select:focus{border-color:var(--accent)}
 .modal-title{font-size:clamp(26px,4.5vw,42px);font-weight:900;margin:0 0 8px;line-height:1.08}
 .modal-body{padding:0 24px 36px}
 @media(min-width:760px){.modal-body{padding:0 34px 40px}}
-.modal-overview{color:#d0d6e6;font-size:15px;line-height:1.6;margin:14px 0 20px;max-width:780px}
-.subhead{font-size:16px;font-weight:800;margin:26px 0 12px;letter-spacing:.3px;color:#fff}
+.modal-overview{color:#d0d6e6;font-size:15px;line-height:1.6;margin:14px 0 18px;max-width:780px}
+.subhead{font-size:16px;font-weight:800;margin:24px 0 12px;letter-spacing:.3px;color:#fff}
 
-/* Cast */
-.cast-rail{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
-.cast-rail::-webkit-scrollbar{display:none}
-.cast-card{flex:0 0 92px;text-align:center}
-.cast-photo{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);margin:0 auto 7px;display:block;border:1px solid var(--line)}
+/* Director Chips */
+.director-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px;font-size:13.5px;color:var(--muted)}
+.person-chip{background:rgba(79,140,255,.16);border:1px solid rgba(79,140,255,.4);color:#e6eeff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s}
+.person-chip:hover,.person-chip:focus{background:rgba(79,140,255,.3);border-color:#fff;outline:none}
+
+/* Cast Grid (todos los actores, clicables) */
+.cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:14px 10px}
+.cast-card{text-align:center;cursor:pointer;padding:8px 4px;border-radius:12px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.cast-card:hover,.cast-card:focus{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.22);outline:none}
+.cast-photo{width:74px;height:74px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);margin:0 auto 7px;display:block;border:1px solid var(--line)}
 .cast-name{font-size:12px;font-weight:700;color:#fff;line-height:1.25}
 .cast-role{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+
+/* Person Filmography Modal */
+#personOverlay{z-index:120}
+.person-header{display:flex;align-items:center;gap:18px;padding:28px 24px 18px;border-bottom:1px solid var(--line)}
+.person-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);border:2px solid rgba(79,140,255,.55);flex:0 0 92px}
+.person-info h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);font-weight:900}
+.person-bio{color:#cfd5e6;font-size:13.5px;line-height:1.5;margin:10px 0 0;max-height:120px;overflow-y:auto}
+.filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;padding:6px 0 24px}
 
 /* Episodes */
 .ep-list{display:flex;flex-direction:column;gap:12px}
@@ -262,6 +275,7 @@ input:focus,select:focus{border-color:var(--accent)}
   </main>
 </div>
 
+<!-- FICHA DE PELÍCULA / SERIE -->
 <div id="detailOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
   <div class="modal">
     <button class="modal-close" id="closeDetail" aria-label="Cerrar">✕</button>
@@ -277,14 +291,37 @@ input:focus,select:focus{border-color:var(--accent)}
     <div class="modal-body">
       <p class="modal-overview" id="detailOverview"></p>
       <div id="detailGenres" class="meta-row"></div>
+      <div id="directorSection" class="director-row hidden">
+        <span>Dirección:</span>
+        <div id="directorList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
       <div id="castSection" class="hidden">
-        <div class="subhead">Reparto</div>
-        <div class="cast-rail" id="castRail"></div>
+        <div class="subhead" id="castHeading">Reparto completo</div>
+        <div class="cast-grid" id="castGrid"></div>
       </div>
       <div id="episodesSection" class="hidden">
         <div class="subhead">Episodios</div>
         <div class="ep-list" id="epList"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- FICHA DE DIRECTOR / ACTOR (FILMOGRAFÍA) -->
+<div id="personOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="modal-close" id="closePerson" aria-label="Cerrar">✕</button>
+    <div class="person-header">
+      <img id="personAvatar" class="person-avatar" alt="">
+      <div class="person-info">
+        <h2 id="personName">Cargando…</h2>
+        <div class="muted" id="personRole" style="font-size:13.5px;font-weight:600"></div>
+        <div id="personBio" class="person-bio hidden"></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="subhead" id="filmographyTitle">Títulos en tu biblioteca</div>
+      <div id="filmographyGrid" class="filmography-grid"></div>
     </div>
   </div>
 </div>
@@ -327,7 +364,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="3.3.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="Web", DeviceId="${deviceId}", Version="3.4.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return s.trim().replace(/\/+$/, ''); }
@@ -461,7 +498,7 @@ function renderHero(x) {
   $('heroInfo').onclick = () => openDetail(x);
 }
 
-function makeCard(x) {
+function makeCard(x, onSelect) {
   const card = document.createElement('article');
   card.className = 'card';
   card.tabIndex = 0;
@@ -490,12 +527,14 @@ function makeCard(x) {
   t.textContent = x.Name;
   const syn = document.createElement('div');
   syn.className = 'card-synopsis';
-  syn.textContent = x.Overview || (x.ProductionYear ? `${x.ProductionYear} · Sin sinopsis` : 'Sin sinopsis disponible.');
+  const yearLabel = x.ProductionYear ? `${x.ProductionYear} · ` : '';
+  syn.textContent = x.Overview ? `${yearLabel}${x.Overview}` : (x.ProductionYear ? `${x.ProductionYear}` : 'Sin sinopsis disponible.');
   body.append(t, syn);
 
   card.append(media, body);
-  card.onclick = () => openDetail(x);
-  card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(x); } };
+  const handler = onSelect ? () => onSelect(x) : () => openDetail(x);
+  card.onclick = handler;
+  card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } };
   return card;
 }
 
@@ -581,6 +620,53 @@ $('tabSeries').onclick = () => setTab('series');
 $('tabSearch').onclick = () => setTab('search');
 $('searchInput').oninput = filterSearch;
 
+/* FICHA DE PERSONA (DIRECTOR / ACTOR) */
+async function openPerson(p) {
+  $('personOverlay').classList.remove('hidden');
+  $('personName').textContent = p.Name || 'Persona';
+  $('personRole').textContent = p.Type === 'Director' ? 'Dirección' : (p.Role ? `Interpretó a ${p.Role}` : 'Reparto');
+  $('personAvatar').style.visibility = 'visible';
+  $('personAvatar').src = posterUrl(p.Id, 240);
+  $('personAvatar').onerror = () => { $('personAvatar').style.visibility = 'hidden'; };
+  $('personBio').classList.add('hidden');
+  $('personBio').textContent = '';
+  $('filmographyTitle').textContent = 'Buscando películas y series…';
+  $('filmographyGrid').innerHTML = '';
+
+  try {
+    const [personInfo, filmRes] = await Promise.all([
+      api(`/Users/${encodeURIComponent(userId)}/Items/${encodeURIComponent(p.Id)}`).catch(() => null),
+      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Movie,Series&PersonIds=${encodeURIComponent(p.Id)}&SortBy=ProductionYear,SortName&SortOrder=Descending&Fields=Overview,ProductionYear,RunTimeTicks,CommunityRating,OfficialRating,BackdropImageTags&Limit=200`)
+    ]);
+
+    if (personInfo && personInfo.Overview) {
+      $('personBio').textContent = personInfo.Overview;
+      $('personBio').classList.remove('hidden');
+    }
+
+    const items = (filmRes && filmRes.Items) ? filmRes.Items : [];
+    $('filmographyTitle').textContent = items.length
+      ? `Títulos en tu biblioteca (${items.length})`
+      : 'No hay otros títulos suyos en tu biblioteca';
+
+    items.forEach(item => {
+      $('filmographyGrid').append(makeCard(item, selected => {
+        closePerson();
+        openDetail(selected);
+      }));
+    });
+  } catch (e) {
+    $('filmographyTitle').textContent = 'No se pudo cargar la filmografía';
+    $('filmographyGrid').innerHTML = `<p class="muted">${e.message}</p>`;
+  }
+}
+
+function closePerson() {
+  $('personOverlay').classList.add('hidden');
+}
+$('closePerson').onclick = closePerson;
+$('personOverlay').onclick = e => { if (e.target === $('personOverlay')) closePerson(); };
+
 /* DETAIL MODAL */
 async function openDetail(x) {
   $('detailOverlay').classList.remove('hidden');
@@ -591,8 +677,10 @@ async function openDetail(x) {
   $('detailMeta').innerHTML = fmtMeta(x);
   $('detailOverview').textContent = x.Overview || 'Sin sinopsis disponible.';
   $('detailGenres').innerHTML = (x.Genres || []).map(g => `<span class="pill">${g}</span>`).join('');
+  $('directorSection').classList.add('hidden');
+  $('directorList').innerHTML = '';
   $('castSection').classList.add('hidden');
-  $('castRail').innerHTML = '';
+  $('castGrid').innerHTML = '';
   $('episodesSection').classList.add('hidden');
   $('epList').innerHTML = '';
 
@@ -611,12 +699,29 @@ async function openDetail(x) {
     if (full.Genres && full.Genres.length) {
       $('detailGenres').innerHTML = full.Genres.map(g => `<span class="pill">${g}</span>`).join('');
     }
-    const people = (full.People || []).filter(p => p.Type === 'Actor' || p.Type === 'Director').slice(0, 14);
-    if (people.length) {
+    const allPeople = full.People || [];
+    const directors = allPeople.filter(p => p.Type === 'Director');
+    const actors = allPeople.filter(p => p.Type === 'Actor');
+
+    if (directors.length) {
+      $('directorSection').classList.remove('hidden');
+      directors.forEach(d => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'person-chip';
+        chip.textContent = d.Name;
+        chip.onclick = () => openPerson(d);
+        $('directorList').append(chip);
+      });
+    }
+
+    if (actors.length) {
       $('castSection').classList.remove('hidden');
-      people.forEach(p => {
+      $('castHeading').textContent = `Reparto completo (${actors.length})`;
+      actors.forEach(p => {
         const c = document.createElement('div');
         c.className = 'cast-card';
+        c.tabIndex = 0;
         const img = document.createElement('img');
         img.className = 'cast-photo';
         img.loading = 'lazy';
@@ -628,9 +733,11 @@ async function openDetail(x) {
         n.textContent = p.Name;
         const r = document.createElement('div');
         r.className = 'cast-role';
-        r.textContent = p.Role || (p.Type === 'Director' ? 'Dirección' : '');
+        r.textContent = p.Role || '';
         c.append(img, n, r);
-        $('castRail').append(c);
+        c.onclick = () => openPerson(p);
+        c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPerson(p); } };
+        $('castGrid').append(c);
       });
     }
   } catch (_) {}
@@ -744,6 +851,7 @@ function playItem(x, compatMode = false) {
 
   $('appView').classList.add('hidden');
   $('detailOverlay').classList.add('hidden');
+  $('personOverlay').classList.add('hidden');
   document.body.style.overflow = 'hidden';
   $('playerOverlay').classList.remove('hidden');
 
@@ -823,12 +931,14 @@ $('toggleMode').onclick = () => { if (currentPlayItem) playItem(currentPlayItem,
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('playerOverlay').classList.contains('hidden')) closePlayer();
+    else if (!$('personOverlay').classList.contains('hidden')) closePerson();
     else if (!$('detailOverlay').classList.contains('hidden')) closeDetail();
   }
 });
 
 $('logout').onclick = () => {
   closePlayer();
+  closePerson();
   closeDetail();
   token = ''; userId = ''; userName = ''; allItems = []; latestItems = []; resumeItems = [];
   localStorage.removeItem(STORAGE_KEY);
