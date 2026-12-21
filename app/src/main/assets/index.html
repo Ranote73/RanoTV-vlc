@@ -365,6 +365,193 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
 .welcome-box h2{margin:0 0 12px;font-size:22px;font-weight:900}
 .welcome-box p{margin:0 0 22px;color:#d8d8e0;font-size:15px}
 
+/* Botón Salir fijo abajo a la derecha */
+.logout-fab{
+  position:fixed;
+  bottom:18px;
+  right:18px;
+  z-index:60;
+  background:rgba(20,20,24,.90);
+  border:2px solid rgba(255,255,255,.22);
+  color:#fff;
+  border-radius:999px;
+  padding:8px 16px;
+  font-size:13px;
+  font-weight:750;
+  cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.75);
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.logout-fab:hover,.logout-fab:focus,.logout-fab:focus-visible{
+  background:var(--accent);
+  border-color:#fff;
+  transform:scale(1.08);
+}
+
+.hidden{display:none!important}
+.muted{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<div id="loginView">
+  <div class="login-card">
+    <div class="brand">RANO<span>MAX</span></div>
+    <p>Inicia sesión o crea tu cuenta gratuita para entrar en RANO MAX.</p>
+    <input id="server" type="hidden" value="https://toni-k50in-1.tail49deaa.ts.net">
+    <label for="username">Usuario</label>
+    <input id="username" autocomplete="username" placeholder="Elige o escribe tu usuario">
+    <label for="password">Contraseña</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Tu contraseña">
+    <label class="check-row">
+      <input type="checkbox" id="remember" checked>
+      Recordar sesión en este dispositivo
+    </label>
+    <button class="btn btn-accent" id="connect" type="button">Entrar</button>
+    <button class="btn btn-glass" id="register" type="button" style="width:100%;margin-top:10px">Crear cuenta nueva</button>
+    <div id="status" role="status">Listo para conectar.</div>
+  </div>
+</div>
+
+<div id="welcomeOverlay" class="welcome-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="welcome-box">
+    <h2>¡Cuenta creada!</h2>
+    <p>Gracias por Registrarse en RNTV</p>
+    <button class="btn btn-accent" id="welcomeOk" type="button" style="margin-top:0">Continuar</button>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <header class="navbar" id="navbar">
+    <div class="nav-left">
+      <div class="nav-brand" id="goHome">RANO<span>MAX</span></div>
+      <nav class="nav-links">
+        <button id="tabHome" class="active" type="button">Inicio</button>
+        <button id="tabMovies" type="button">Películas</button>
+        <button id="tabSeries" type="button">Series</button>
+        <button id="tabFree" type="button">Gratis / TV</button>
+        <button id="tabSearch" type="button">Buscar</button>
+        <button id="tabRequests" type="button">Pedidos</button>
+      </nav>
+
+    </div>
+  </header>
+
+  <main id="homeView">
+    <section class="hero" id="hero">
+      <div class="hero-bg-img" id="heroBgImg"></div>
+    ease;
+}
+.card:hover,.card:focus,.card:focus-visible{
+  transform:scale(1.1);
+  border-color:#fff;
+  box-shadow:0 18px 42px rgba(0,0,0,.92),0 0 22px rgba(229,9,20,.55);
+  z-index:15;
+}
+.card:hover img,.card:focus img,.card:focus-visible img{transform:scale(1.05)}
+.card:hover .card-preview-badge,.card:focus .card-preview-badge,.card:focus-visible .card-preview-badge{
+  opacity:1;transform:scale(1.12);background:#f40612;
+}
+.card-body{padding:9px 10px 11px;display:flex;flex-direction:column;gap:3px}
+.card-title{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card-synopsis{font-size:11.5px;line-height:1.35;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.progress-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
+.progress-bar i{display:block;height:100%;background:var(--accent)}
+
+/* Search & Free grid */
+.search-wrap{padding:106px clamp(18px,4vw,48px) 52px}
+.search-bar{max-width:540px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(188px,1fr))}}
+
+/* Detail Modal */
+.modal-backdrop{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;z-index:2000;background:#0d0d0f;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0}
+.modal{position:relative;width:100%;max-width:1000px;margin:0 auto;min-height:100vh;background:var(--surface);box-shadow:0 30px 90px #000}
+@media(min-width:760px){.modal{margin:28px auto;min-height:auto;border-radius:14px;overflow:hidden;border:1px solid var(--line)}}
+.modal-close{
+  position:fixed;top:16px;right:16px;z-index:110;width:44px;height:44px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.35);background:rgba(10,10,12,.85);color:#fff;
+  font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+.modal-close:focus,.modal-close:focus-visible{border-color:#fff;background:var(--accent);transform:scale(1.1)}
+@media(min-width:760px){.modal-close{position:absolute;top:18px;right:18px}}
+.modal-hero{position:relative;min-height:280px;background-size:cover;background-position:center 20%;display:flex;align-items:flex-end;padding:24px}
+@media(min-width:760px){.modal-hero{min-height:370px;padding:34px}}
+.modal-hero::before{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--surface) 4%,rgba(20,20,24,.55) 55%,rgba(20,20,24,.18) 100%)}
+.modal-hero-inner{position:relative;z-index:2;width:100%}
+.modal-title{font-size:clamp(28px,4.5vw,44px);font-weight:900;margin:0 0 8px;line-height:1.08}
+.modal-body{padding:0 24px 36px}
+@media(min-width:760px){.modal-body{padding:0 34px 40px}}
+.modal-overview{color:#d8d8e0;font-size:15.5px;line-height:1.6;margin:14px 0 18px;max-width:800px}
+.subhead{font-size:17px;font-weight:850;margin:24px 0 12px;color:#fff}
+
+/* Director Chips */
+.director-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 14px;font-size:14px;color:var(--muted)}
+.person-chip{
+  background:rgba(229,9,20,.18);border:2px solid rgba(229,9,20,.55);color:#fff;
+  border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:750;cursor:pointer;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.person-chip:hover,.person-chip:focus,.person-chip:focus-visible{background:var(--accent);border-color:#fff;transform:scale(1.06)}
+
+/* Cast Grid */
+.cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px 10px}
+.cast-card{text-align:center;cursor:pointer;padding:8px 4px;border-radius:10px;border:2px solid transparent;transition:background .15s,border-color .15s,transform .15s}
+.cast-card:hover,.cast-card:focus,.cast-card:focus-visible{background:rgba(255,255,255,.1);border-color:#fff;transform:scale(1.06)}
+.cast-photo{width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);margin:0 auto 7px;display:block;border:1px solid var(--line)}
+.cast-name{font-size:12.5px;font-weight:750;color:#fff;line-height:1.25}
+.cast-role{font-size:11px;color:var(--muted);line-height:1.25;margin-top:2px}
+
+/* Person Filmography Modal */
+#personOverlay{z-index:120}
+.person-header{display:flex;align-items:center;gap:18px;padding:28px 24px 18px;border-bottom:1px solid var(--line)}
+.person-avatar{width:92px;height:92px;border-radius:50%;object-fit:cover;object-position:center 20%;background:var(--surface2);border:2px solid var(--accent);flex:0 0 92px}
+.person-info h2{margin:0 0 4px;font-size:clamp(22px,4vw,30px);font-weight:900}
+.person-bio{color:#d2d2dc;font-size:13.5px;line-height:1.5;margin:10px 0 0;max-height:120px;overflow-y:auto}
+.filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:14px;padding:6px 0 24px}
+
+/* Episodes */
+.ep-list{display:flex;flex-direction:column;gap:12px}
+.ep-card{display:flex;gap:14px;align-items:center;background:var(--surface2);border:2px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.ep-card:hover,.ep-card:focus,.ep-card:focus-visible{border-color:#fff;background:#2a2a33;transform:scale(1.02)}
+.ep-thumb{width:136px;flex:0 0 136px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:#0c0c0f}
+.ep-info{min-width:0;flex:1}
+.ep-title{font-weight:800;font-size:14.5px;margin-bottom:4px}
+.ep-overview{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media(max-width:480px){.ep-thumb{width:104px;flex:0 0 104px}}
+
+/* Fullscreen Player Overlay */
+#playerOverlay{
+  position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
+  z-index:99999;background:#000;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;
+}
+.player-top{
+  position:absolute;top:0;left:0;right:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 20px;background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));
+}
+.player-title{font-weight:750;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.player-select{
+  width:auto;max-width:190px;padding:7px 12px;border-radius:999px;
+  background:rgba(20,20,24,.9);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12.5px;font-weight:650;cursor:pointer;
+}
+#player{width:100%;height:100%;max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;background:#000;display:block}
+#player::cue{background:rgba(0,0,0,.72);color:#fff;font-size:1.05em;line-height:1.3}
+
+/* Cartel de bienvenida tras registro */
+.welcome-backdrop{
+  position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.welcome-box{
+  width:100%;max-width:400px;background:var(--surface);border:1px solid var(--accent);
+  border-radius:14px;padding:28px 24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.85);
+}
+.welcome-box h2{margin:0 0 12px;font-size:22px;font-weight:900}
+.welcome-box p{margin:0 0 22px;color:#d8d8e0;font-size:15px}
+
 .hidden{display:none!important}
 .muted{color:var(--muted)}
 </style>
