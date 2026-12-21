@@ -406,6 +406,7 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
         <button id="tabSeries" type="button">Series</button>
         <button id="tabFree" type="button">Gratis / TV</button>
         <button id="tabSearch" type="button">Buscar</button>
+        <button id="tabRequests" type="button">Pedidos</button>
       </nav>
       <div class="nav-right">
         <button class="icon-btn" id="logout" type="button">Salir</button>
@@ -460,6 +461,14 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
         <span class="tile-ico">🎥</span>
         <span class="tile-lbl">Cine 24h</span>
       </button>
+      <button class="free-tile" id="btnLoadVod" type="button">
+        <span class="tile-ico">📼</span>
+        <span class="tile-lbl">VOD Pelis</span>
+      </button>
+      <button class="free-tile" id="btnLoadSeries24" type="button">
+        <span class="tile-ico">🎬</span>
+        <span class="tile-lbl">Series 24h</span>
+      </button>
       <button class="free-tile" id="btnLoadClassic" type="button">
         <span class="tile-ico">🏛️</span>
         <span class="tile-lbl">Clásicos</span>
@@ -490,6 +499,31 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
     </div>
     <div id="freeStatus" class="muted" style="margin-bottom:14px;font-size:13.5px">Selecciona una categoría con el mando.</div>
     <div class="grid" id="freeGrid"></div>
+  </main>
+
+  <!-- SECCIÓN PEDIDOS / SUGERENCIAS -->
+  <main id="requestsView" class="search-wrap hidden">
+    <div class="login-card" style="max-width:560px;margin:0 auto">
+      <div class="brand" style="font-size:24px;margin-bottom:6px">PEDIDOS <span>RANO MAX</span></div>
+      <p style="margin-top:0">¿Echas en falta alguna película, serie o canal? Escríbela aquí y se abrirá WhatsApp con tu petición lista para enviar.</p>
+
+      <label for="reqType">¿Qué quieres pedir?</label>
+      <select id="reqType">
+        <option value="Película">Película</option>
+        <option value="Serie">Serie</option>
+        <option value="Canal de TV / Lista">Canal de TV / Lista</option>
+        <option value="Sugerencia o fallo">Sugerencia o fallo</option>
+      </select>
+
+      <label for="reqTitle">Título o descripción</label>
+      <input id="reqTitle" placeholder="Ej: Gladiator 2, temporada nueva de...">
+
+      <label for="reqNotes">Detalles extra (opcional)</label>
+      <input id="reqNotes" placeholder="Año, idioma, canal concreto...">
+
+      <button class="btn btn-accent" id="sendRequestBtn" type="button">Enviar por WhatsApp</button>
+      <div id="reqStatus" class="muted" style="margin-top:12px;font-size:13px"></div>
+    </div>
   </main>
 </div>
 
@@ -568,12 +602,15 @@ const DEFAULT_SERVER = 'https://toni-k50in-1.tail49deaa.ts.net';
 const STORAGE_KEY = 'ranomax_session_v3';
 const AUTH_URL = DEFAULT_SERVER + '/auth';
 const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
+const WHATSAPP_NUMBER = '34650414996';
 
 const ES_M3U_URL = 'https://iptv-org.github.io/iptv/countries/es.m3u';
 const TDT_M3U_URL = 'https://www.tdtchannels.com/lists/tv.m3u8';
 const SPA_M3U_URL = 'https://iptv-org.github.io/iptv/languages/spa.m3u';
 const FREETV_M3U_URL = 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8';
 const MOVIES_M3U_URL = 'https://iptv-org.github.io/iptv/categories/movies.m3u';
+const VOD_M3U_URL = 'https://raw.githubusercontent.com/jromero88/iptv/master/VOD.m3u';
+const SERIES24_M3U_URL = 'https://iptv-org.github.io/iptv/categories/series.m3u';
 const CLASSIC_M3U_URL = 'https://iptv-org.github.io/iptv/categories/classic.m3u';
 const ENT_M3U_URL = 'https://iptv-org.github.io/iptv/categories/entertainment.m3u';
 const SPORTS_M3U_URL = 'https://iptv-org.github.io/iptv/categories/sports.m3u';
@@ -592,7 +629,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.3.1"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.5.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -909,12 +946,13 @@ function renderGrid(list) {
 
 function setTab(tab) {
   activeTab = tab;
-  ['tabHome','tabMovies','tabSeries','tabSearch','tabFree'].forEach(id => {
+  ['tabHome','tabMovies','tabSeries','tabSearch','tabFree','tabRequests'].forEach(id => {
     if ($(id)) $(id).classList.remove('active');
   });
   $('homeView').classList.add('hidden');
   $('searchView').classList.add('hidden');
   $('freeView').classList.add('hidden');
+  $('requestsView').classList.add('hidden');
 
   if (tab === 'home') {
     $('tabHome').classList.add('active');
@@ -926,6 +964,10 @@ function setTab(tab) {
     $('freeView').classList.remove('hidden');
     if (!freeItems.length) loadM3uList(ES_M3U_URL, 'btnLoadM3uEs');
     focusFirst('.free-tile.active', $('freeView'));
+  } else if (tab === 'requests') {
+    $('tabRequests').classList.add('active');
+    $('requestsView').classList.remove('hidden');
+    focusFirst('#reqType', $('requestsView'));
   } else {
     if (tab === 'movies') $('tabMovies').classList.add('active');
     if (tab === 'series') $('tabSeries').classList.add('active');
@@ -960,13 +1002,31 @@ $('tabMovies').onclick = () => setTab('movies');
 $('tabSeries').onclick = () => setTab('series');
 $('tabFree').onclick = () => setTab('free');
 $('tabSearch').onclick = () => setTab('search');
+$('tabRequests').onclick = () => setTab('requests');
+$('sendRequestBtn').onclick = () => {
+  const type = $('reqType').value;
+  const title = $('reqTitle').value.trim();
+  const notes = $('reqNotes').value.trim();
+  if (!title) {
+    $('reqStatus').textContent = 'Escribe al menos el título o la sugerencia.';
+    $('reqTitle').focus();
+    return;
+  }
+  const who = userName || 'Usuario';
+  const text = `Hola, soy ${who}. Pedido en RANO MAX:\n• Tipo: ${type}\n• Título: ${title}${notes ? `\n• Notas: ${notes}` : ''}`;
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+  $('reqStatus').textContent = 'Abriendo WhatsApp con tu petición…';
+  window.open(url, '_blank');
+  $('reqTitle').value = '';
+  $('reqNotes').value = '';
+};
 $('searchInput').oninput = filterSearch;
 
-/* ===== SECCIÓN GRATIS / TV (11 LISTAS M3U + ANTI-CORS + VLC) ===== */
+/* ===== SECCIÓN GRATIS / TV (13 LISTAS M3U + ANTI-CORS + VLC) ===== */
 function setFreeActiveBtn(activeId) {
   [
     'btnLoadM3uEs','btnLoadM3uTdt','btnLoadM3uSpa','btnLoadFreeTv',
-    'btnLoadMovies','btnLoadClassic','btnLoadEnt','btnLoadSports',
+    'btnLoadMovies','btnLoadVod','btnLoadSeries24','btnLoadClassic','btnLoadEnt','btnLoadSports',
     'btnLoadDocs','btnLoadAnim','btnLoadM3uRadio'
   ].forEach(id => {
     if ($(id)) $(id).classList.toggle('active', id === activeId);
@@ -1091,6 +1151,8 @@ $('btnLoadM3uTdt').onclick = () => loadM3uList(TDT_M3U_URL, 'btnLoadM3uTdt');
 $('btnLoadM3uSpa').onclick = () => loadM3uList(SPA_M3U_URL, 'btnLoadM3uSpa');
 $('btnLoadFreeTv').onclick = () => loadM3uList(FREETV_M3U_URL, 'btnLoadFreeTv');
 $('btnLoadMovies').onclick = () => loadM3uList(MOVIES_M3U_URL, 'btnLoadMovies');
+$('btnLoadVod').onclick = () => loadM3uList(VOD_M3U_URL, 'btnLoadVod');
+$('btnLoadSeries24').onclick = () => loadM3uList(SERIES24_M3U_URL, 'btnLoadSeries24');
 $('btnLoadClassic').onclick = () => loadM3uList(CLASSIC_M3U_URL, 'btnLoadClassic');
 $('btnLoadEnt').onclick = () => loadM3uList(ENT_M3U_URL, 'btnLoadEnt');
 $('btnLoadSports').onclick = () => loadM3uList(SPORTS_M3U_URL, 'btnLoadSports');
