@@ -488,5 +488,125 @@ public class PlayerActivity extends AppCompatActivity {
         for (RendererItem item : foundRenderers) {
             if (item.name != null && item.name.equals(target.name)) return true;
         }
-        return false;
+        return false;    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
+            togglePlayPause();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) {
+            seekBy(-10000);
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) {
+            seekBy(10000);
+            return true;
+        }
+        if (!controlsVisible) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                seekBy(-10000);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                seekBy(10000);
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                    || keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
+                showControls();
+                return true;
+            }
+        } else {
+            scheduleHideControls();
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    private void showIndicator(String text) {
+        indicatorText.setText(text);
+        indicatorText.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(hideIndicatorRunnable);
+        handler.postDelayed(hideIndicatorRunnable, 900);
+    }
+
+    private void showControls() {
+        controlsVisible = true;
+        if (topBar != null) topBar.setVisibility(View.VISIBLE);
+        if (bottomBar != null) bottomBar.setVisibility(View.VISIBLE);
+        scheduleHideControls();
+        hideSystemUI();
+    }
+
+    private void toggleControls() {
+        if (controlsVisible) {
+            controlsVisible = false;
+            if (topBar != null) topBar.setVisibility(View.GONE);
+            if (bottomBar != null) bottomBar.setVisibility(View.GONE);
+            handler.removeCallbacks(hideControlsRunnable);
+        } else {
+            showControls();
+        }
+    }
+
+    private void scheduleHideControls() {
+        handler.removeCallbacks(hideControlsRunnable);
+        handler.postDelayed(hideControlsRunnable, 4000);
+    }
+
+    private void syncPlayPauseIcons(boolean isPlaying) {
+        if (playPauseBtn != null) {
+            playPauseBtn.setImageResource(isPlaying
+                    ? android.R.drawable.ic_media_pause
+                    : android.R.drawable.ic_media_play);
+        }
+        if (bottomPlayBtn != null) {
+            bottomPlayBtn.setText(isPlaying ? "⏸ Pausa" : "▶ Play");
+        }
+    }
+
+    private void togglePlayPause() {
+        if (mediaPlayer == null) return;
+        if (mediaPlayer.isPlaying()) {
+            mediaPlayer.pause();
+            syncPlayPauseIcons(false);
+            handler.removeCallbacks(hideControlsRunnable);
+            if (topBar != null) topBar.setVisibility(View.VISIBLE);
+            if (bottomBar != null) bottomBar.setVisibility(View.VISIBLE);
+            controlsVisible = true;
+        } else {
+            mediaPlayer.play();
+            syncPlayPauseIcons(true);
+            showControls();
+        }
+    }
+
+    private void hideSystemUI() {
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        );
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        handler.removeCallbacksAndMessages(null);
+        stopRendererDiscovery();
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.detachViews();
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mediaPlayer != null) mediaPlayer.release();
+        if (libVLC != null) libVLC.release();
+    }
+}
+
   
