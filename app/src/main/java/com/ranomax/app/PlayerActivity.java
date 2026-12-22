@@ -428,6 +428,35 @@ public class PlayerActivity extends AppCompatActivity {
                 .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
                 .show();
     }
+
+    private void showSubtitleTrackDialog() {
+        if (mediaPlayer == null) return;
+        handler.removeCallbacks(hideControlsRunnable);
+        MediaPlayer.TrackDescription[] tracks = mediaPlayer.getSpuTracks();
+        if (tracks == null || tracks.length == 0) {
+            Toast.makeText(this, "No hay subtítulos disponibles", Toast.LENGTH_SHORT).show();
+            scheduleHideControls();
+            return;
+        }
+        int currentId = mediaPlayer.getSpuTrack();
+        String[] labels = new String[tracks.length];
+        int checked = 0;
+        for (int i = 0; i < tracks.length; i++) {
+            labels[i] = tracks[i].name;
+            if (tracks[i].id == currentId) checked = i;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Seleccionar Subtítulos")
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    mediaPlayer.setSpuTrack(tracks[which].id);
+                    showIndicator("CC " + tracks[which].name);
+                    dialog.dismiss();
+                    scheduleHideControls();
+                })
+                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
+                .show();
+    }
+
     private void startRendererDiscovery() {
         try {
             RendererDiscoverer.Description[] list = RendererDiscoverer.list(libVLC);
@@ -598,67 +627,6 @@ public class PlayerActivity extends AppCompatActivity {
         return false;
     }
 
-    private void showSubtitleTrackDialog() {
-        if (mediaPlayer == null) return;
-        handler.removeCallbacks(hideControlsRunnable);
-        MediaPlayer.TrackDescription[] tracks = mediaPlayer.getSpuTracks();
-        if (tracks == null || tracks.length == 0) {
-            Toast.makeText(this, "No hay subtítulos disponibles", Toast.LENGTH_SHORT).show();
-            scheduleHideControls();
-            return;
-        }
-        int currentId = mediaPlayer.getSpuTrack();
-        String[] labels = new String[tracks.length];
-        int checked = 0;
-        for (int i = 0; i < tracks.length; i++) {
-            labels[i] = tracks[i].name;
-            if (tracks[i].id == currentId) checked = i;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Seleccionar Subtítulos")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    mediaPlayer.setSpuTrack(tracks[which].id);
-                    showIndicator("CC " + tracks[which].name);
-                    dialog.dismiss();
-                    scheduleHideControls();
-                })
-                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
-                .show();
-    }
-
-    private void startRendererDiscovery() {
-        try {
-            RendererDiscoverer.Description[] list = RendererDiscoverer.list(libVLC);
-            if (list == null) return;
-            for (RendererDiscoverer.Description desc : list) {
-                RendererDiscoverer discoverer = new RendererDiscoverer(libVLC, desc.name);
-                discoverer.setEventListener(event -> {
-                    if (event.type == RendererDiscoverer.Event.ItemAdded) {
-                        RendererItem item = event.getItem();
-                        if (item != null && !containsRenderer(item)) {
-                            item.retain();
-                            runOnUiThread(() -> foundRenderers.add(item));
-                        }
-                    } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
-                        RendererItem item = event.getItem();
-                        if (item != null) {
-                            runOnUiThread(() -> removeRenderer(item));
-                        }
-                    }
-                });
-                discoverer.start();
-                discoverers.add(discoverer);
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private boolean containsRenderer(RendererItem target) {
-        for (RendererItem item : foundRenderers) {
-            if (item.name != null && item.name.equals(target.name)) return true;
-        }
-        return false;    }
-
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
@@ -777,5 +745,3 @@ public class PlayerActivity extends AppCompatActivity {
         if (libVLC != null) libVLC.release();
     }
 }
-
-  
