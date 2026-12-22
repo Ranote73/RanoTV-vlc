@@ -333,25 +333,63 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
 .ep-overview{font-size:12.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:480px){.ep-thumb{width:104px;flex:0 0 104px}}
 
-/* Fullscreen Player Overlay */
+/* Fullscreen Player Overlay con controles completos */
 #playerOverlay{
   position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
   z-index:99999;background:#000;
   display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden;
 }
-.player-top{
-  position:absolute;top:0;left:0;right:0;z-index:10;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px 20px;background:linear-gradient(to bottom,rgba(0,0,0,.9),rgba(0,0,0,0));
+#player{width:100%;height:100%;max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;background:#000;display:block}
+#player::cue{background:rgba(0,0,0,.78);color:#fff;font-size:1.1em;line-height:1.35}
+
+.player-top,.player-bottom{
+  position:absolute;left:0;right:0;z-index:10;
+  transition:opacity .28s ease;
 }
-.player-title{font-weight:750;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-ui-hidden .player-top,
+.player-ui-hidden .player-bottom{
+  opacity:0;pointer-events:none;
+}
+.player-top{
+  top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 20px;background:linear-gradient(to bottom,rgba(0,0,0,.92),rgba(0,0,0,0));
+}
+.player-title{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50vw}
 .player-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .player-select{
   width:auto;max-width:190px;padding:7px 12px;border-radius:999px;
-  background:rgba(20,20,24,.9);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12.5px;font-weight:650;cursor:pointer;
+  background:rgba(20,20,24,.92);border:2px solid rgba(255,255,255,.28);color:#fff;
+  font-size:12.5px;font-weight:650;cursor:pointer;
 }
-#player{width:100%;height:100%;max-width:100vw;max-height:100vh;max-height:100dvh;object-fit:contain;background:#000;display:block}
-#player::cue{background:rgba(0,0,0,.72);color:#fff;font-size:1.05em;line-height:1.3}
+.player-select:focus{border-color:#fff;background:var(--accent)}
+
+.player-bottom{
+  bottom:0;padding:16px 20px 22px;
+  background:linear-gradient(to top,rgba(0,0,0,.94) 0%,rgba(0,0,0,.65) 60%,rgba(0,0,0,0) 100%);
+  display:flex;flex-direction:column;gap:12px;
+}
+.player-progress-row{display:flex;align-items:center;gap:12px;width:100%}
+.player-time{font-size:12.5px;font-weight:700;color:#e5e5ea;min-width:48px;text-align:center;font-variant-numeric:tabular-nums}
+#seekBar{
+  flex:1;height:6px;accent-color:var(--accent);cursor:pointer;
+  background:rgba(255,255,255,.25);border-radius:999px;
+}
+.player-controls-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.player-controls-left,.player-controls-right{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.ctrl-btn{
+  background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.22);
+  color:#fff;border-radius:999px;padding:8px 16px;font-size:14px;font-weight:800;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:background .15s,border-color .15s,transform .15s;
+}
+.ctrl-btn.primary{background:var(--accent);border-color:#fff;padding:10px 22px;font-size:15px}
+.ctrl-btn:hover,.ctrl-btn:focus,.ctrl-btn:focus-visible{
+  background:var(--accent);border-color:#fff;transform:scale(1.08);
+}
 
 /* Cartel de bienvenida tras registro */
 .welcome-backdrop{
@@ -568,16 +606,38 @@ input:focus,select:focus{border-color:#fff;box-shadow:0 0 0 3px rgba(229,9,20,.4
   <div class="player-top">
     <div class="player-title" id="nowPlaying">Reproduciendo</div>
     <div class="player-actions">
-      <select id="subtitleSelect" class="player-select" title="Subtítulos">
-        <option value="">CC: Desactivados</option>
-      </select>
       <button class="icon-btn" id="toggleMode" type="button">Directo</button>
       <button class="icon-btn" id="castBtn" type="button" title="Enviar a otro dispositivo">Cast</button>
       <button class="icon-btn" id="fsBtn" type="button">⛶</button>
       <button class="icon-btn" id="closePlayer" type="button">✕ Cerrar</button>
     </div>
   </div>
-  <video id="player" controls playsinline autoplay x-webkit-airplay="allow"></video>
+
+  <video id="player" playsinline autoplay x-webkit-airplay="allow"></video>
+
+  <div class="player-bottom">
+    <div class="player-progress-row">
+      <span class="player-time" id="timeCurrent">00:00</span>
+      <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Progreso">
+      <span class="player-time" id="timeTotal">00:00</span>
+    </div>
+    <div class="player-controls-row">
+      <div class="player-controls-left">
+        <button class="ctrl-btn" id="rewBtn" type="button" title="Retroceder 10 segundos">⏪ 10s</button>
+        <button class="ctrl-btn primary" id="playPauseBtn" type="button" title="Reproducir o pausar">⏸ Pausa</button>
+        <button class="ctrl-btn" id="fwdBtn" type="button" title="Avanzar 10 segundos">10s ⏩</button>
+        <button class="ctrl-btn" id="muteBtn" type="button" title="Silenciar">🔊</button>
+      </div>
+      <div class="player-controls-right">
+        <select id="audioSelect" class="player-select" title="Pista de audio">
+          <option value="">Audio: Por defecto</option>
+        </select>
+        <select id="subtitleSelect" class="player-select" title="Subtítulos">
+          <option value="">CC: Desactivados</option>
+        </select>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -606,7 +666,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.7.3"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.7.4"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -1187,6 +1247,7 @@ function playExternalUrl(url, title) {
   $('playerOverlay').classList.remove('hidden');
   v.src = url;
   v.play().catch(() => {});
+  showPlayerUi();
 }
 
 function parseM3U(text) {
@@ -1469,44 +1530,108 @@ function closeDetail() {
 $('closeDetail').onclick = closeDetail;
 $('detailOverlay').onclick = e => { if (e.target === $('detailOverlay')) closeDetail(); };
 
-/* PLAYER + SUBTÍTULOS + VLC INTEGRADO */
-async function loadSubtitlesForItem(itemId) {
-  const sel = $('subtitleSelect');
-  sel.innerHTML = '<option value="">CC: Desactivados</option>';
+/* PLAYER COMPLETO + AUDIO + SUBTÍTULOS + VLC INTEGRADO */
+let currentAudioIndex = '', currentSubIndex = '', playerUiTimer = null;
+
+function fmtTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '00:00';
+  const s = Math.floor(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rs = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(rs).padStart(2,'0')}`;
+  return `${String(m).padStart(2,'0')}:${String(rs).padStart(2,'0')}`;
+}
+
+function showPlayerUi() {
+  const box = $('playerOverlay');
+  box.classList.remove('player-ui-hidden');
+  clearTimeout(playerUiTimer);
+  const v = $('player');
+  if (!v.paused) {
+    playerUiTimer = setTimeout(() => {
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'SELECT' || ae.id === 'seekBar')) return;
+      box.classList.add('player-ui-hidden');
+    }, 4000);
+  }
+}
+
+async function loadMediaTracksForItem(itemId) {
+  const subSel = $('subtitleSelect');
+  const audSel = $('audioSelect');
+  subSel.innerHTML = '<option value="">CC: Desactivados</option>';
+  audSel.innerHTML = '<option value="">Audio: Por defecto</option>';
   currentMediaSourceId = itemId;
   try {
     const info = await api(`/Items/${encodeURIComponent(itemId)}/PlaybackInfo?UserId=${encodeURIComponent(userId)}`);
     const source = info && info.MediaSources && info.MediaSources[0];
     if (!source) return;
     currentMediaSourceId = source.Id || itemId;
-    const subs = (source.MediaStreams || []).filter(s => s.Type === 'Subtitle');
+    const streams = source.MediaStreams || [];
+
+    const audios = streams.filter(s => s.Type === 'Audio');
+    audios.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = String(s.Index);
+      const label = s.DisplayTitle || s.Language || (`Pista ${s.Index}`);
+      opt.textContent = `Audio: ${label}`;
+      if (String(s.Index) === currentAudioIndex) opt.selected = true;
+      audSel.append(opt);
+    });
+
+    const subs = streams.filter(s => s.Type === 'Subtitle');
     subs.forEach(s => {
       const opt = document.createElement('option');
       opt.value = String(s.Index);
       opt.textContent = `CC: ${s.DisplayTitle || s.Language || ('Pista ' + s.Index)}`;
-      sel.append(opt);
+      if (String(s.Index) === currentSubIndex) opt.selected = true;
+      subSel.append(opt);
     });
   } catch (_) {}
 }
 
 function applySubtitleTrack(subIndex) {
+  currentSubIndex = subIndex || '';
   const v = $('player');
   Array.from(v.querySelectorAll('track')).forEach(t => t.remove());
   for (let i = 0; i < v.textTracks.length; i++) v.textTracks[i].mode = 'disabled';
-  if (!subIndex || !currentPlayItem) return;
+  if (!currentSubIndex || !currentPlayItem) return;
   const track = document.createElement('track');
   track.kind = 'subtitles';
   track.label = 'Subtítulos';
   track.srclang = 'es';
   track.default = true;
-  track.src = `${base}/Videos/${encodeURIComponent(currentPlayItem.Id)}/${encodeURIComponent(currentMediaSourceId)}/Subtitles/${encodeURIComponent(subIndex)}/Stream.vtt?api_key=${encodeURIComponent(token)}`;
+  track.src = `${base}/Videos/${encodeURIComponent(currentPlayItem.Id)}/${encodeURIComponent(currentMediaSourceId)}/Subtitles/${encodeURIComponent(currentSubIndex)}/Stream.vtt?api_key=${encodeURIComponent(token)}`;
   v.append(track);
   setTimeout(() => {
     for (let i = 0; i < v.textTracks.length; i++) v.textTracks[i].mode = 'showing';
   }, 200);
 }
 
-$('subtitleSelect').onchange = e => applySubtitleTrack(e.target.value);
+$('subtitleSelect').onchange = e => {
+  applySubtitleTrack(e.target.value);
+  showPlayerUi();
+};
+
+$('audioSelect').onchange = e => {
+  currentAudioIndex = e.target.value || '';
+  if (!currentPlayItem) return;
+  const v = $('player');
+  const savedTime = v.currentTime || 0;
+  playItem(currentPlayItem, true, savedTime, currentAudioIndex);
+  showPlayerUi();
+};
+
+function togglePlayPause() {
+  const v = $('player');
+  if (v.paused) {
+    v.play().catch(() => {});
+  } else {
+    v.pause();
+  }
+  showPlayerUi();
+}
 
 function enterFullscreen() {
   const box = $('playerOverlay');
@@ -1519,8 +1644,8 @@ function enterFullscreen() {
   } catch (_) {}
 }
 
-function playItem(x, compatMode = false) {
-  if (window.RanoMaxBridge && typeof window.RanoMaxBridge.playWithVlc === 'function') {
+function playItem(x, compatMode = false, startAtSec = 0, audioIdx = '') {
+  if (!startAtSec && !audioIdx && window.RanoMaxBridge && typeof window.RanoMaxBridge.playWithVlc === 'function') {
     const vlcUrl = compatMode
       ? `${base}/Videos/${encodeURIComponent(x.Id)}/master.m3u8?api_key=${encodeURIComponent(token)}&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2`
       : `${base}/Videos/${encodeURIComponent(x.Id)}/stream?static=true&api_key=${encodeURIComponent(token)}`;
@@ -1529,6 +1654,7 @@ function playItem(x, compatMode = false) {
   }
   currentPlayItem = x;
   useCompat = !!compatMode;
+  currentAudioIndex = audioIdx || '';
   const v = $('player');
   $('nowPlaying').textContent = x.SeriesName ? `${x.SeriesName} · ${x.Name}` : x.Name;
   $('appView').classList.add('hidden');
@@ -1537,8 +1663,9 @@ function playItem(x, compatMode = false) {
   document.body.style.overflow = 'hidden';
   $('playerOverlay').classList.remove('hidden');
 
-  if (useCompat) {
-    v.src = `${base}/Videos/${encodeURIComponent(x.Id)}/master.m3u8?api_key=${encodeURIComponent(token)}&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2`;
+  if (useCompat || currentAudioIndex) {
+    const audParam = currentAudioIndex ? `&AudioStreamIndex=${encodeURIComponent(currentAudioIndex)}` : '';
+    v.src = `${base}/Videos/${encodeURIComponent(x.Id)}/master.m3u8?api_key=${encodeURIComponent(token)}&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2${audParam}`;
     $('toggleMode').textContent = 'HLS';
   } else {
     v.src = `${base}/Videos/${encodeURIComponent(x.Id)}/stream?static=true&api_key=${encodeURIComponent(token)}`;
@@ -1546,23 +1673,71 @@ function playItem(x, compatMode = false) {
   }
   v.muted = false;
   v.volume = 1;
+  const onReady = () => {
+    if (startAtSec > 0) {
+      try { v.currentTime = startAtSec; } catch (_) {}
+    }
+    if (currentSubIndex) applySubtitleTrack(currentSubIndex);
+    v.removeEventListener('loadedmetadata', onReady);
+  };
+  v.addEventListener('loadedmetadata', onReady);
   v.play().catch(() => {});
-  loadSubtitlesForItem(x.Id);
+  loadMediaTracksForItem(x.Id);
+  showPlayerUi();
   if (window.RanoMaxBridge && window.RanoMaxBridge.requestVideoFullscreen) {
     window.RanoMaxBridge.requestVideoFullscreen();
   } else {
     enterFullscreen();
   }
-  focusFirst('#closePlayer', $('playerOverlay'));
+  focusFirst('#playPauseBtn', $('playerOverlay'));
 }
 
+/* Eventos de los nuevos controles */
+const vid = $('player');
+vid.addEventListener('play', () => { $('playPauseBtn').textContent = '⏸ Pausa'; showPlayerUi(); });
+vid.addEventListener('pause', () => { $('playPauseBtn').textContent = '▶ Reproducir'; showPlayerUi(); });
+vid.addEventListener('timeupdate', () => {
+  $('timeCurrent').textContent = fmtTime(vid.currentTime);
+  if (isFinite(vid.duration) && vid.duration > 0) {
+    $('timeTotal').textContent = fmtTime(vid.duration);
+    $('seekBar').value = String((vid.currentTime / vid.duration) * 100);
+  }
+});
+vid.addEventListener('click', togglePlayPause);
+
+$('playPauseBtn').onclick = togglePlayPause;
+$('rewBtn').onclick = () => { vid.currentTime = Math.max(0, (vid.currentTime || 0) - 10); showPlayerUi(); };
+$('fwdBtn').onclick = () => {
+  if (isFinite(vid.duration)) vid.currentTime = Math.min(vid.duration, (vid.currentTime || 0) + 10);
+  else vid.currentTime = (vid.currentTime || 0) + 10;
+  showPlayerUi();
+};
+$('muteBtn').onclick = () => {
+  vid.muted = !vid.muted;
+  $('muteBtn').textContent = vid.muted ? '🔇' : '🔊';
+  showPlayerUi();
+};
+$('seekBar').oninput = e => {
+  if (isFinite(vid.duration) && vid.duration > 0) {
+    vid.currentTime = (parseFloat(e.target.value) / 100) * vid.duration;
+  }
+  showPlayerUi();
+};
+$('playerOverlay').addEventListener('mousemove', showPlayerUi);
+$('playerOverlay').addEventListener('touchstart', showPlayerUi, { passive: true });
+$('playerOverlay').addEventListener('keydown', showPlayerUi);
+
 function closePlayer() {
+  clearTimeout(playerUiTimer);
   const v = $('player');
   v.pause();
   Array.from(v.querySelectorAll('track')).forEach(t => t.remove());
   v.removeAttribute('src');
   v.load();
+  currentAudioIndex = '';
+  currentSubIndex = '';
   $('playerOverlay').classList.add('hidden');
+  $('playerOverlay').classList.remove('player-ui-hidden');
   $('appView').classList.remove('hidden');
   document.body.style.overflow = '';
   try {
