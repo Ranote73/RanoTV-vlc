@@ -554,7 +554,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.8.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="5.8.1"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -811,7 +811,7 @@ async function loadLibrary() {
   const fields = 'Overview,Genres,RunTimeTicks,CommunityRating,OfficialRating,ProductionYear,DateCreated,BackdropImageTags,UserData';
   try {
     const [moviesRes, seriesRes, latestRes, resumeRes] = await Promise.all([
-      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Movie&SortBy=DateCreated&SortOrder=Descending&Fields=${fields}&Limit=500`).catch(() => ({ Items: [] })),
+      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Movie&SortBy=DateCreated&SortOrder=Descending&Fields=${fields}&Limit=500`),
       api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Series&SortBy=DateCreated&SortOrder=Descending&Fields=${fields}&Limit=200`).catch(() => ({ Items: [] })),
       api(`/Users/${encodeURIComponent(userId)}/Items/Latest?IncludeItemTypes=Movie,Series&Fields=${fields}&Limit=20`).catch(() => []),
       api(`/Users/${encodeURIComponent(userId)}/Items/Resume?Limit=20&Fields=${fields}`).catch(() => ({ Items: [] }))
@@ -834,7 +834,7 @@ async function loadLibrary() {
     renderRows();
   } catch (e) {
     $('heroTitle').textContent = 'No se pudo cargar';
-    $('heroOverview').textContent = 'Error de conexión: ' + e.message;
+    $('heroOverview').textContent = 'Error de conexión con Jellyfin: ' + e.message;
   }
 }
 
@@ -1140,17 +1140,21 @@ $('saveCustomListBtn').onclick = () => {
 };
 
 async function fetchTextWithFallback(url) {
-  try {
-    const r = await fetch(url);
-    if (r.ok) {
-      const t = await r.text();
-      if (t && t.length > 20) return t;
-    }
-  } catch (_) {}
-  const proxyUrl = 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url);
-  const r2 = await fetch(proxyUrl);
-  if (!r2.ok) throw new Error(`No se pudo descargar la lista (${r2.status})`);
-  return await r2.text();
+  const attempts = [
+    url,
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?' + encodeURIComponent(url)
+  ];
+  for (const target of attempts) {
+    try {
+      const r = await fetch(target);
+      if (r.ok) {
+        const t = await r.text();
+        if (t && t.includes('#EXTINF')) return t;
+      }
+    } catch (_) {}
+  }
+  throw new Error('No se pudo descargar la lista desde ningún servidor.');
 }
 
 function renderFreeGrid(list) {
