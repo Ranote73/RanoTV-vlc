@@ -374,10 +374,14 @@ public class PlayerActivity extends AppCompatActivity {
 
         // Iniciar LibVLC con decodificación por software para evitar pantalla negra
         ArrayList<String> args = new ArrayList<>();
-        args.add("--network-caching=1500");
+        args.add("--network-caching=2000");
+        args.add("--file-caching=2000");
+        args.add("--live-caching=2000");
+        args.add("--drop-late-frames");
+        args.add("--skip-frames");
         libVLC = new LibVLC(this, args);
         mediaPlayer = new MediaPlayer(libVLC);
-        mediaPlayer.attachViews(videoLayout, null, false, false);
+        mediaPlayer.attachViews(videoLayout, null, false, true);
 
         mediaPlayer.setEventListener(event -> {
             if (event.type == MediaPlayer.Event.EncounteredError) {
