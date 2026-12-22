@@ -428,6 +428,175 @@ public class PlayerActivity extends AppCompatActivity {
                 .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
                 .show();
     }
+    private void startRendererDiscovery() {
+        try {
+            RendererDiscoverer.Description[] list = RendererDiscoverer.list(libVLC);
+            if (list == null) return;
+            for (RendererDiscoverer.Description desc : list) {
+                RendererDiscoverer discoverer = new RendererDiscoverer(libVLC, desc.name);
+                discoverer.setEventListener(event -> {
+                    if (event.type == RendererDiscoverer.Event.ItemAdded) {
+                        RendererItem item = event.getItem();
+                        if (item != null && !containsRenderer(item)) {
+                            item.retain();
+                            runOnUiThread(() -> foundRenderers.add(item));
+                        }
+                    } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
+                        RendererItem item = event.getItem();
+                        if (item != null) {
+                            runOnUiThread(() -> removeRenderer(item));
+                        }
+                    }
+                });
+                discoverer.start();
+                discoverers.add(discoverer);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private boolean containsRenderer(RendererItem target) {
+        for (RendererItem item : foundRenderers) {
+            if (item.name != null && item.name.equals(target.name)) return true;
+        }
+        return false;
+    }
+
+    private void removeRenderer(RendererItem target) {
+        for (int i = foundRenderers.size() - 1; i >= 0; i--) {
+            RendererItem item = foundRenderers.get(i);
+            if (item.name != null && item.name.equals(target.name)) {
+                item.release();
+                foundRenderers.remove(i);
+            }
+        }
+    }
+
+    private void stopRendererDiscovery() {
+        for (RendererDiscoverer d : discoverers) {
+            try {
+                d.stop();
+                d.release();
+            } catch (Exception ignored) {
+            }
+        }
+        discoverers.clear();
+        for (RendererItem item : foundRenderers) {
+            try {
+                item.release();
+            } catch (Exception ignored) {
+            }
+        }
+        foundRenderers.clear();
+    }
+
+    private void showCastDialog() {
+        handler.removeCallbacks(hideControlsRunnable);
+        List<String> options = new ArrayList<>();
+        final int rendererCount = foundRenderers.size();
+
+        for (RendererItem item : foundRenderers) {
+            boolean isCurrent = activeRenderer != null && activeRenderer.name.equals(item.name);
+            String label = "📺 " + (item.displayName != null ? item.displayName : item.name);
+            if (isCurrent) label += " (Conectado)";
+            options.add(label);
+        }
+
+        if (activeRenderer != null) {
+            options.add("📱 Volver a este móvil");
+        }
+        options.add("↗ Abrir en otra app (VLC / Web Video Cast)");
+
+        String title = rendererCount > 0
+                ? "Enviar señal a la TV"
+                : "Sin TVs Cast detectadas en tu Wi-Fi";
+
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setItems(options.toArray(new String[0]), (dialog, which) -> {
+                    if (which < rendererCount) {
+                        RendererItem selected = foundRenderers.get(which);
+                        activeRenderer = selected;
+                        mediaPlayer.setRenderer(selected);
+                        showIndicator("📺 Enviando a " + selected.displayName);
+                    } else if (activeRenderer != null && which == rendererCount) {
+                        activeRenderer = null;
+                        mediaPlayer.setRenderer(null);
+                        showIndicator("📱 Reproduciendo en el móvil");
+                    } else {
+                        openExternalCast();
+                    }
+                    scheduleHideControls();
+                })
+                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
+                .show();
+    }
+
+    private void openExternalCast() {
+        try {
+            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+                mediaPlayer.pause();
+                syncPlayPauseIcons(false);
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(Uri.parse(streamUrl), "video/*");
+            intent.putExtra("title", videoTitle);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(Intent.createChooser(intent, "Enviar / reproducir en…"));
+        } catch (Exception e) {
+            Toast.makeText(this, "No se encontró una app para enviar a la TV", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private boolean handleTouch(View v, MotionEvent event) {
+        int width = v.getWidth();
+        int height = v.getHeight();
+        if (width == 0 || height == 0) return true;
+
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                startX = event.getX();
+                startY = event.getY();
+                isDragging = false;
+                startVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                startBrightness = lp.screenBrightness < 0 ? 0.5f : lp.screenBrightness;
+                return true;
+
+            case MotionEvent.ACTION_MOVE:
+                float deltaY = startY - event.getY();
+                if (Math.abs(deltaY) > dp(16)) {
+                    isDragging = true;
+                    float ratio = deltaY / (height * 0.7f);
+                    if (startX < width / 2f) {
+                        float newBrightness = Math.max(0.02f, Math.min(1.0f, startBrightness + ratio));
+                        WindowManager.LayoutParams params = getWindow().getAttributes();
+                        params.screenBrightness = newBrightness;
+                        getWindow().setAttributes(params);
+                        showIndicator("☀ Brillo: " + Math.round(newBrightness * 100) + "%");
+                    } else {
+                        int newVol = Math.max(0, Math.min(maxVolume, startVolume + Math.round(ratio * maxVolume)));
+                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0);
+                        int pct = Math.round((newVol * 100f) / Math.max(1, maxVolume));
+                        showIndicator("🔊 Volumen: " + pct + "%");
+                    }
+                }
+                return true;
+
+            case MotionEvent.ACTION_UP:
+                if (!isDragging) {
+                    long now = System.currentTimeMillis();
+                    if (now - lastTapTime < 280) {
+                        togglePlayPause();
+                    } else {
+                        toggleControls();
+                    }
+                    lastTapTime = now;
+                }
+                return true;
+        }
+        return false;
+    }
 
     private void showSubtitleTrackDialog() {
         if (mediaPlayer == null) return;
