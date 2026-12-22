@@ -390,7 +390,7 @@ public class PlayerActivity extends AppCompatActivity {
         });
 
         Media media = new Media(libVLC, Uri.parse(streamUrl));
-        media.setHWDecoderEnabled(false, false);
+        media.setHWDecoderEnabled(true, true);
         mediaPlayer.setMedia(media);
         media.release();
         mediaPlayer.play();
