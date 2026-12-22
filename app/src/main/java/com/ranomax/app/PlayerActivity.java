@@ -164,8 +164,9 @@ public class PlayerActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
-        // Capa táctil invisible para gestos de brillo (izquierda) y volumen (derecha)
+        // Capa táctil transparente para gestos de brillo (izquierda) y volumen (derecha)
         View touchLayer = new View(this);
+        touchLayer.setBackgroundColor(Color.TRANSPARENT);
         touchLayer.setOnTouchListener(this::handleTouch);
         root.addView(touchLayer, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -371,15 +372,21 @@ public class PlayerActivity extends AppCompatActivity {
 
         setContentView(root);
 
-        // Iniciar LibVLC
+        // Iniciar LibVLC con decodificación por software para evitar pantalla negra
         ArrayList<String> args = new ArrayList<>();
         args.add("--network-caching=1500");
         libVLC = new LibVLC(this, args);
         mediaPlayer = new MediaPlayer(libVLC);
         mediaPlayer.attachViews(videoLayout, null, false, false);
 
+        mediaPlayer.setEventListener(event -> {
+            if (event.type == MediaPlayer.Event.EncounteredError) {
+                runOnUiThread(() -> Toast.makeText(this, "Error al reproducir el vídeo", Toast.LENGTH_LONG).show());
+            }
+        });
+
         Media media = new Media(libVLC, Uri.parse(streamUrl));
-        media.setHWDecoderEnabled(true, false);
+        media.setHWDecoderEnabled(false, false);
         mediaPlayer.setMedia(media);
         media.release();
         mediaPlayer.play();
