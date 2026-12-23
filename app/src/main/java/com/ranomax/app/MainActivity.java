@@ -47,12 +47,32 @@ public class MainActivity extends AppCompatActivity {
         setContentView(webView);
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.evaluateJavascript("if (typeof loadLibrary === 'function') loadLibrary();", null);
+        }
+    }
+
     public class RanoMaxBridge {
         @JavascriptInterface
         public void playWithVlc(String videoUrl, String title) {
             Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
             intent.putExtra("url", videoUrl);
             intent.putExtra("title", title != null ? title : "RANO MAX");
+            startActivity(intent);
+        }
+
+        @JavascriptInterface
+        public void playWithVlcResume(String videoUrl, String title, String itemId, long startSec, String serverBase, String apiToken) {
+            Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
+            intent.putExtra("url", videoUrl);
+            intent.putExtra("title", title != null ? title : "RANO MAX");
+            intent.putExtra("itemId", itemId);
+            intent.putExtra("startSec", startSec);
+            intent.putExtra("serverBase", serverBase);
+            intent.putExtra("apiToken", apiToken);
             startActivity(intent);
         }
 
