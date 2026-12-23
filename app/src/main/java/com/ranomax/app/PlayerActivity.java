@@ -30,6 +30,10 @@ import org.videolan.libvlc.MediaPlayer;
 import org.videolan.libvlc.RendererDiscoverer;
 import org.videolan.libvlc.RendererItem;
 import org.videolan.libvlc.util.VLCVideoLayout;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -61,6 +65,11 @@ public class PlayerActivity extends AppCompatActivity {
 
     private String streamUrl = "";
     private String videoTitle = "RANO MAX";
+    private String itemId = "";
+    private String serverBase = "";
+    private String apiToken = "";
+    private long startPosMs = 0L;
+    private boolean hasSeekedToStart = false;
 
     // Buscador de televisores / Chromecast integrado en LibVLC
     private final List<RendererDiscoverer> discoverers = new ArrayList<>();
@@ -84,6 +93,11 @@ public class PlayerActivity extends AppCompatActivity {
             if (mediaPlayer != null && !isSeeking) {
                 long length = mediaPlayer.getLength();
                 long time = mediaPlayer.getTime();
+                if (!hasSeekedToStart && startPosMs > 5000 && length > 0) {
+                    hasSeekedToStart = true;
+                    mediaPlayer.setTime(startPosMs);
+                    showIndicator("⏱ Reanudando en " + formatTime(startPosMs));
+                }
                 if (txtCurrentTime != null && time >= 0) {
                     txtCurrentTime.setText(formatTime(time));
                 }
@@ -124,15 +138,12 @@ public class PlayerActivity extends AppCompatActivity {
     }
 
     private String formatTime(long millis) {
-        if (millis <= 0) return "00:00";
+        if (millis <= 0) return "00:00:00";
         long totalSeconds = millis / 1000;
         long hours = totalSeconds / 3600;
         long minutes = (totalSeconds % 3600) / 60;
         long seconds = totalSeconds % 60;
-        if (hours > 0) {
-            return String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, seconds);
-        }
-        return String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds);
+        return String.format(Locale.getDefault(), "%02d:%02d:%02d", hours, minutes, seconds);
     }
 
     @Override
@@ -144,6 +155,10 @@ public class PlayerActivity extends AppCompatActivity {
         streamUrl = getIntent().getStringExtra("url");
         String t = getIntent().getStringExtra("title");
         if (t != null && !t.trim().isEmpty()) videoTitle = t;
+        itemId = getIntent().getStringExtra("itemId");
+        serverBase = getIntent().getStringExtra("serverBase");
+        apiToken = getIntent().getStringExtra("apiToken");
+        startPosMs = getIntent().getLongExtra("startSec", 0L) * 1000L;
 
         if (streamUrl == null || streamUrl.isEmpty()) {
             Toast.makeText(this, "No se recibió la URL del vídeo", Toast.LENGTH_SHORT).show();
@@ -255,10 +270,10 @@ public class PlayerActivity extends AppCompatActivity {
         progressRow.setGravity(Gravity.CENTER_VERTICAL);
 
         txtCurrentTime = new TextView(this);
-        txtCurrentTime.setText("00:00");
+        txtCurrentTime.setText("00:00:00");
         txtCurrentTime.setTextColor(Color.WHITE);
         txtCurrentTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        txtCurrentTime.setMinWidth(dp(52));
+        txtCurrentTime.setMinWidth(dp(64));
         progressRow.addView(txtCurrentTime);
 
         seekBar = new SeekBar(this);
@@ -300,11 +315,11 @@ public class PlayerActivity extends AppCompatActivity {
         ));
 
         txtTotalTime = new TextView(this);
-        txtTotalTime.setText("00:00");
+        txtTotalTime.setText("00:00:00");
         txtTotalTime.setTextColor(Color.WHITE);
         txtTotalTime.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         txtTotalTime.setGravity(Gravity.END);
-        txtTotalTime.setMinWidth(dp(52));
+        txtTotalTime.setMinWidth(dp(64));
         progressRow.addView(txtTotalTime);
 
         bottomBar.addView(progressRow, new LinearLayout.LayoutParams(
@@ -372,7 +387,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         setContentView(root);
 
-        // Iniciar LibVLC con decodificación por software para evitar pantalla negra
+        // Iniciar LibVLC con opciones fluidas
         ArrayList<String> args = new ArrayList<>();
         args.add("--network-caching=2000");
         args.add("--file-caching=2000");
@@ -398,6 +413,32 @@ public class PlayerActivity extends AppCompatActivity {
         startRendererDiscovery();
         scheduleHideControls();
         handler.post(updateProgressRunnable);
+    }
+
+    private void reportStoppedProgressToJellyfin(long posMs) {
+        if (itemId == null || itemId.isEmpty() || serverBase == null || serverBase.isEmpty() || apiToken == null || apiToken.isEmpty()) {
+            return;
+        }
+        if (posMs < 5000) return;
+        final long ticks = posMs * 10000L;
+        final String endpoint = serverBase.replaceAll("/+$", "") + "/Sessions/Playing/Stopped";
+        new Thread(() -> {
+            try {
+                URL url = new URL(endpoint);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setRequestProperty("X-Emby-Token", apiToken);
+                conn.setDoOutput(true);
+                String json = "{\"ItemId\":\"" + itemId + "\",\"PositionTicks\":" + ticks + ",\"IsPaused\":true}";
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(json.getBytes(StandardCharsets.UTF_8));
+                }
+                conn.getResponseCode();
+                conn.disconnect();
+            } catch (Exception ignored) {
+            }
+        }).start();
     }
 
     private void seekBy(long deltaMs) {
@@ -744,6 +785,8 @@ public class PlayerActivity extends AppCompatActivity {
         handler.removeCallbacksAndMessages(null);
         stopRendererDiscovery();
         if (mediaPlayer != null) {
+            long pos = mediaPlayer.getTime();
+            reportStoppedProgressToJellyfin(pos);
             mediaPlayer.stop();
             mediaPlayer.detachViews();
         }
