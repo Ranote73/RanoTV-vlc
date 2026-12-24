@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
+    private static final int REQ_PLAY_VIDEO = 1001;
     private WebView webView;
 
     @Override
@@ -48,10 +49,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        if (webView != null) {
-            webView.evaluateJavascript("if (typeof loadLibrary === 'function') loadLibrary();", null);
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PLAY_VIDEO && resultCode == RESULT_OK && data != null && webView != null) {
+            String itemId = data.getStringExtra("itemId");
+            long seconds = data.getLongExtra("seconds", 0L);
+            long duration = data.getLongExtra("duration", 0L);
+            if (itemId != null && !itemId.isEmpty() && seconds >= 5) {
+                String safeId = itemId.replace("'", "\\'");
+                String js = "if (typeof window.onVlcProgressSaved === 'function') { window.onVlcProgressSaved('" + safeId + "', " + seconds + ", " + duration + "); }";
+                webView.post(() -> webView.evaluateJavascript(js, null));
+            }
         }
     }
 
@@ -73,7 +81,7 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra("startSec", startSec);
             intent.putExtra("serverBase", serverBase);
             intent.putExtra("apiToken", apiToken);
-            startActivity(intent);
+            startActivityForResult(intent, REQ_PLAY_VIDEO);
         }
 
         @JavascriptInterface
