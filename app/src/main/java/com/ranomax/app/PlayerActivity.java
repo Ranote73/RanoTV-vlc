@@ -40,6 +40,12 @@ import java.util.Locale;
 
 public class PlayerActivity extends AppCompatActivity {
 
+    private static final int COLOR_NAVY_BAR = 0xCC060B19;
+    private static final int COLOR_NAVY_IND = 0xDD060B19;
+    private static final int COLOR_MOVISTAR_BLUE = 0xFF00A9E0;
+    private static final int COLOR_DARK_TEXT = 0xFF04101E;
+    private static final int COLOR_PILL_SOFT = 0x33FFFFFF;
+
     private LibVLC libVLC;
     private MediaPlayer mediaPlayer;
     private VLCVideoLayout videoLayout;
@@ -51,6 +57,7 @@ public class PlayerActivity extends AppCompatActivity {
     private SeekBar seekBar;
     private ImageButton playPauseBtn;
     private TextView bottomPlayBtn;
+    private TextView aspectBtn;
 
     private AudioManager audioManager;
     private int maxVolume;
@@ -62,6 +69,7 @@ public class PlayerActivity extends AppCompatActivity {
     private boolean isSeeking = false;
     private boolean controlsVisible = true;
     private long lastTapTime = 0L;
+    private int aspectMode = 0; // 0: Ajustar, 1: Llenar, 2: 16:9
 
     private String streamUrl = "";
     private String videoTitle = "RANO MAX";
@@ -72,8 +80,8 @@ public class PlayerActivity extends AppCompatActivity {
     private long lastKnownPosMs = 0L;
     private long lastKnownLenMs = 0L;
     private boolean hasSeekedToStart = false;
+    private boolean progressReported = false;
 
-    // Buscador de televisores / Chromecast integrado en LibVLC
     private final List<RendererDiscoverer> discoverers = new ArrayList<>();
     private final List<RendererItem> foundRenderers = new ArrayList<>();
     private RendererItem activeRenderer = null;
@@ -125,10 +133,10 @@ public class PlayerActivity extends AppCompatActivity {
         );
     }
 
-    private TextView makePillButton(String label, int bgColor) {
+    private TextView makePillButton(String label, int bgColor, int textColor) {
         TextView tv = new TextView(this);
         tv.setText(label);
-        tv.setTextColor(Color.WHITE);
+        tv.setTextColor(textColor);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         tv.setTypeface(null, Typeface.BOLD);
         tv.setGravity(Gravity.CENTER);
@@ -177,14 +185,12 @@ public class PlayerActivity extends AppCompatActivity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        // Vista de vídeo VLC
         videoLayout = new VLCVideoLayout(this);
         root.addView(videoLayout, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
-        // Capa táctil transparente para gestos de brillo (izquierda) y volumen (derecha)
         View touchLayer = new View(this);
         touchLayer.setBackgroundColor(Color.TRANSPARENT);
         touchLayer.setOnTouchListener(this::handleTouch);
@@ -193,14 +199,14 @@ public class PlayerActivity extends AppCompatActivity {
                 FrameLayout.LayoutParams.MATCH_PARENT
         ));
 
-        // Indicador flotante en el centro
         indicatorText = new TextView(this);
         indicatorText.setTextColor(Color.WHITE);
         indicatorText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         indicatorText.setTypeface(null, Typeface.BOLD);
         indicatorText.setPadding(dp(20), dp(12), dp(20), dp(12));
         GradientDrawable indBg = new GradientDrawable();
-        indBg.setColor(0xBB000000);
+        indBg.setColor(COLOR_NAVY_IND);
+        indBg.setStroke(dp(1), COLOR_MOVISTAR_BLUE);
         indBg.setCornerRadius(dp(24));
         indicatorText.setBackground(indBg);
         indicatorText.setVisibility(View.GONE);
@@ -215,7 +221,7 @@ public class PlayerActivity extends AppCompatActivity {
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(dp(14), dp(12), dp(14), dp(12));
-        topBar.setBackgroundColor(0xBB000000);
+        topBar.setBackgroundColor(COLOR_NAVY_BAR);
 
         ImageButton backBtn = new ImageButton(this);
         backBtn.setImageResource(android.R.drawable.ic_media_previous);
@@ -239,6 +245,15 @@ public class PlayerActivity extends AppCompatActivity {
         titleParams.rightMargin = dp(8);
         topBar.addView(titleView, titleParams);
 
+        aspectBtn = makePillButton("📐 Ajustar", COLOR_PILL_SOFT, Color.WHITE);
+        aspectBtn.setOnClickListener(v -> cycleAspectRatio());
+        LinearLayout.LayoutParams aspectParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        aspectParams.rightMargin = dp(8);
+        topBar.addView(aspectBtn, aspectParams);
+
         playPauseBtn = new ImageButton(this);
         playPauseBtn.setImageResource(android.R.drawable.ic_media_pause);
         playPauseBtn.setBackgroundColor(Color.TRANSPARENT);
@@ -248,7 +263,7 @@ public class PlayerActivity extends AppCompatActivity {
         playPauseBtn.setOnClickListener(v -> togglePlayPause());
         topBar.addView(playPauseBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
-        TextView castBtn = makePillButton("📺 TV", 0xFF4F8CFF);
+        TextView castBtn = makePillButton("📺 TV", COLOR_MOVISTAR_BLUE, COLOR_DARK_TEXT);
         castBtn.setOnClickListener(v -> showCastDialog());
         LinearLayout.LayoutParams castParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -263,13 +278,12 @@ public class PlayerActivity extends AppCompatActivity {
                 Gravity.TOP
         ));
 
-        // ===== BARRA INFERIOR (PROGRESO + MANDOS + AUDIO + SUBTÍTULOS) =====
+        // ===== BARRA INFERIOR =====
         bottomBar = new LinearLayout(this);
         bottomBar.setOrientation(LinearLayout.VERTICAL);
         bottomBar.setPadding(dp(16), dp(12), dp(16), dp(16));
-        bottomBar.setBackgroundColor(0xCC000000);
+        bottomBar.setBackgroundColor(COLOR_NAVY_BAR);
 
-        // Fila 1: Tiempo actual + SeekBar + Tiempo total
         LinearLayout progressRow = new LinearLayout(this);
         progressRow.setOrientation(LinearLayout.HORIZONTAL);
         progressRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -284,6 +298,8 @@ public class PlayerActivity extends AppCompatActivity {
         seekBar = new SeekBar(this);
         seekBar.setMax(1000);
         seekBar.setFocusable(true);
+        seekBar.getProgressDrawable().setColorFilter(COLOR_MOVISTAR_BLUE, android.graphics.PorterDuff.Mode.SRC_IN);
+        seekBar.getThumb().setColorFilter(COLOR_MOVISTAR_BLUE, android.graphics.PorterDuff.Mode.SRC_IN);
         seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
@@ -333,7 +349,6 @@ public class PlayerActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        // Fila 2: -10s, Play/Pausa, +10s, Audio, Subtítulos
         LinearLayout controlsRow = new LinearLayout(this);
         controlsRow.setOrientation(LinearLayout.HORIZONTAL);
         controlsRow.setGravity(Gravity.CENTER);
@@ -343,7 +358,7 @@ public class PlayerActivity extends AppCompatActivity {
         );
         rowParams.topMargin = dp(10);
 
-        TextView rewBtn = makePillButton("⏪ 10s", 0x44FFFFFF);
+        TextView rewBtn = makePillButton("⏪ 10s", COLOR_PILL_SOFT, Color.WHITE);
         rewBtn.setOnClickListener(v -> seekBy(-10000));
         LinearLayout.LayoutParams btnSpace = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -352,7 +367,7 @@ public class PlayerActivity extends AppCompatActivity {
         btnSpace.rightMargin = dp(8);
         controlsRow.addView(rewBtn, btnSpace);
 
-        bottomPlayBtn = makePillButton("⏸ Pausa", 0xFFE50914);
+        bottomPlayBtn = makePillButton("⏸ Pausa", COLOR_MOVISTAR_BLUE, COLOR_DARK_TEXT);
         bottomPlayBtn.setOnClickListener(v -> togglePlayPause());
         LinearLayout.LayoutParams playSpace = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -361,7 +376,7 @@ public class PlayerActivity extends AppCompatActivity {
         playSpace.rightMargin = dp(8);
         controlsRow.addView(bottomPlayBtn, playSpace);
 
-        TextView fwdBtn = makePillButton("10s ⏩", 0x44FFFFFF);
+        TextView fwdBtn = makePillButton("10s ⏩", COLOR_PILL_SOFT, Color.WHITE);
         fwdBtn.setOnClickListener(v -> seekBy(10000));
         LinearLayout.LayoutParams fwdSpace = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -370,7 +385,7 @@ public class PlayerActivity extends AppCompatActivity {
         fwdSpace.rightMargin = dp(14);
         controlsRow.addView(fwdBtn, fwdSpace);
 
-        TextView audioBtn = makePillButton("🔊 Audio", 0x44FFFFFF);
+        TextView audioBtn = makePillButton("🔊 Audio", COLOR_PILL_SOFT, Color.WHITE);
         audioBtn.setOnClickListener(v -> showAudioTrackDialog());
         LinearLayout.LayoutParams audSpace = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -379,7 +394,7 @@ public class PlayerActivity extends AppCompatActivity {
         audSpace.rightMargin = dp(8);
         controlsRow.addView(audioBtn, audSpace);
 
-        TextView subBtn = makePillButton("CC Subs", 0x44FFFFFF);
+        TextView subBtn = makePillButton("CC Subs", COLOR_PILL_SOFT, Color.WHITE);
         subBtn.setOnClickListener(v -> showSubtitleTrackDialog());
         controlsRow.addView(subBtn);
 
@@ -393,7 +408,6 @@ public class PlayerActivity extends AppCompatActivity {
 
         setContentView(root);
 
-        // Iniciar LibVLC con opciones fluidas
         ArrayList<String> args = new ArrayList<>();
         args.add("--network-caching=2000");
         args.add("--file-caching=2000");
@@ -421,11 +435,32 @@ public class PlayerActivity extends AppCompatActivity {
         handler.post(updateProgressRunnable);
     }
 
+    private void cycleAspectRatio() {
+        if (mediaPlayer == null) return;
+        aspectMode = (aspectMode + 1) % 3;
+        if (aspectMode == 0) {
+            mediaPlayer.setVideoScale(MediaPlayer.ScaleType.SURFACE_BEST_FIT);
+            aspectBtn.setText("📐 Ajustar");
+            showIndicator("📐 Ajustar");
+        } else if (aspectMode == 1) {
+            mediaPlayer.setVideoScale(MediaPlayer.ScaleType.SURFACE_FILL);
+            aspectBtn.setText("📐 Llenar");
+            showIndicator("📐 Llenar pantalla");
+        } else {
+            mediaPlayer.setVideoScale(MediaPlayer.ScaleType.SURFACE_16_9);
+            aspectBtn.setText("📐 16:9");
+            showIndicator("📐 Formato 16:9");
+        }
+        scheduleHideControls();
+    }
+
     private void reportStoppedProgressToJellyfin(long posMs) {
+        if (progressReported) return;
         if (itemId == null || itemId.isEmpty() || serverBase == null || serverBase.isEmpty() || apiToken == null || apiToken.isEmpty()) {
             return;
         }
         if (posMs < 5000) return;
+        progressReported = true;
         final long ticks = posMs * 10000L;
         final String endpoint = serverBase.replaceAll("/+$", "") + "/Sessions/Playing/Stopped";
         new Thread(() -> {
@@ -435,6 +470,8 @@ public class PlayerActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/json");
                 conn.setRequestProperty("X-Emby-Token", apiToken);
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
                 conn.setDoOutput(true);
                 String json = "{\"ItemId\":\"" + itemId + "\",\"PositionTicks\":" + ticks + ",\"IsPaused\":true}";
                 try (OutputStream os = conn.getOutputStream()) {
@@ -583,18 +620,11 @@ public class PlayerActivity extends AppCompatActivity {
 
     private void stopRendererDiscovery() {
         for (RendererDiscoverer d : discoverers) {
-            try {
-                d.stop();
-                d.release();
-            } catch (Exception ignored) {
-            }
+            try { d.stop(); d.release(); } catch (Exception ignored) {}
         }
         discoverers.clear();
         for (RendererItem item : foundRenderers) {
-            try {
-                item.release();
-            } catch (Exception ignored) {
-            }
+            try { item.release(); } catch (Exception ignored) {}
         }
         foundRenderers.clear();
     }
@@ -610,16 +640,10 @@ public class PlayerActivity extends AppCompatActivity {
             if (isCurrent) label += " (Conectado)";
             options.add(label);
         }
-
-        if (activeRenderer != null) {
-            options.add("📱 Volver a este móvil");
-        }
+        if (activeRenderer != null) options.add("📱 Volver a este móvil");
         options.add("↗ Abrir en otra app (VLC / Web Video Cast)");
 
-        String title = rendererCount > 0
-                ? "Enviar señal a la TV"
-                : "Sin TVs Cast detectadas en tu Wi-Fi";
-
+        String title = rendererCount > 0 ? "Enviar señal a la TV" : "Sin TVs Cast detectadas en tu Wi-Fi";
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setItems(options.toArray(new String[0]), (dialog, which) -> {
@@ -696,7 +720,14 @@ public class PlayerActivity extends AppCompatActivity {
                 if (!isDragging) {
                     long now = System.currentTimeMillis();
                     if (now - lastTapTime < 280) {
-                        togglePlayPause();
+                        float tapX = event.getX();
+                        if (tapX < width * 0.33f) {
+                            seekBy(-10000);
+                        } else if (tapX > width * 0.67f) {
+                            seekBy(10000);
+                        } else {
+                            togglePlayPause();
+                        }
                     } else {
                         toggleControls();
                     }
@@ -722,14 +753,8 @@ public class PlayerActivity extends AppCompatActivity {
             return true;
         }
         if (!controlsVisible) {
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                seekBy(-10000);
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                seekBy(10000);
-                return true;
-            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) { seekBy(-10000); return true; }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) { seekBy(10000); return true; }
             if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
                     || keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 showControls();
