@@ -69,6 +69,8 @@ public class PlayerActivity extends AppCompatActivity {
     private String serverBase = "";
     private String apiToken = "";
     private long startPosMs = 0L;
+    private long lastKnownPosMs = 0L;
+    private long lastKnownLenMs = 0L;
     private boolean hasSeekedToStart = false;
 
     // Buscador de televisores / Chromecast integrado en LibVLC
@@ -93,6 +95,9 @@ public class PlayerActivity extends AppCompatActivity {
             if (mediaPlayer != null && !isSeeking) {
                 long length = mediaPlayer.getLength();
                 long time = mediaPlayer.getTime();
+                if (time > 0) lastKnownPosMs = time;
+                if (length > 0) lastKnownLenMs = length;
+
                 if (!hasSeekedToStart && startPosMs > 5000 && length > 0) {
                     hasSeekedToStart = true;
                     mediaPlayer.setTime(startPosMs);
@@ -218,7 +223,7 @@ public class PlayerActivity extends AppCompatActivity {
         backBtn.setColorFilter(Color.WHITE);
         backBtn.setFocusable(true);
         backBtn.setPadding(dp(8), dp(8), dp(8), dp(8));
-        backBtn.setOnClickListener(v -> finish());
+        backBtn.setOnClickListener(v -> returnProgressAndFinish());
         topBar.addView(backBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         TextView titleView = new TextView(this);
@@ -304,6 +309,7 @@ public class PlayerActivity extends AppCompatActivity {
                     if (len > 0) {
                         long target = (len * sb.getProgress()) / 1000L;
                         mediaPlayer.setTime(target);
+                        lastKnownPosMs = target;
                         showIndicator("⏱ " + formatTime(target));
                     }
                 }
@@ -441,6 +447,27 @@ public class PlayerActivity extends AppCompatActivity {
         }).start();
     }
 
+    private void returnProgressAndFinish() {
+        if (mediaPlayer != null) {
+            long t = mediaPlayer.getTime();
+            long l = mediaPlayer.getLength();
+            if (t > 0) lastKnownPosMs = t;
+            if (l > 0) lastKnownLenMs = l;
+        }
+        reportStoppedProgressToJellyfin(lastKnownPosMs);
+        Intent data = new Intent();
+        data.putExtra("itemId", itemId != null ? itemId : "");
+        data.putExtra("seconds", lastKnownPosMs / 1000L);
+        data.putExtra("duration", lastKnownLenMs / 1000L);
+        setResult(RESULT_OK, data);
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        returnProgressAndFinish();
+    }
+
     private void seekBy(long deltaMs) {
         if (mediaPlayer == null) return;
         long current = mediaPlayer.getTime();
@@ -449,6 +476,7 @@ public class PlayerActivity extends AppCompatActivity {
         if (target < 0) target = 0;
         if (length > 0 && target > length) target = length;
         mediaPlayer.setTime(target);
+        lastKnownPosMs = target;
         showIndicator((deltaMs < 0 ? "⏪ " : "⏩ ") + formatTime(target));
         showControls();
     }
@@ -462,340 +490,4 @@ public class PlayerActivity extends AppCompatActivity {
             scheduleHideControls();
             return;
         }
-        int currentId = mediaPlayer.getAudioTrack();
-        String[] labels = new String[tracks.length];
-        int checked = 0;
-        for (int i = 0; i < tracks.length; i++) {
-            labels[i] = tracks[i].name;
-            if (tracks[i].id == currentId) checked = i;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Seleccionar Audio")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    mediaPlayer.setAudioTrack(tracks[which].id);
-                    showIndicator("🔊 " + tracks[which].name);
-                    dialog.dismiss();
-                    scheduleHideControls();
-                })
-                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
-                .show();
-    }
-
-    private void showSubtitleTrackDialog() {
-        if (mediaPlayer == null) return;
-        handler.removeCallbacks(hideControlsRunnable);
-        MediaPlayer.TrackDescription[] tracks = mediaPlayer.getSpuTracks();
-        if (tracks == null || tracks.length == 0) {
-            Toast.makeText(this, "No hay subtítulos disponibles", Toast.LENGTH_SHORT).show();
-            scheduleHideControls();
-            return;
-        }
-        int currentId = mediaPlayer.getSpuTrack();
-        String[] labels = new String[tracks.length];
-        int checked = 0;
-        for (int i = 0; i < tracks.length; i++) {
-            labels[i] = tracks[i].name;
-            if (tracks[i].id == currentId) checked = i;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("Seleccionar Subtítulos")
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    mediaPlayer.setSpuTrack(tracks[which].id);
-                    showIndicator("CC " + tracks[which].name);
-                    dialog.dismiss();
-                    scheduleHideControls();
-                })
-                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
-                .show();
-    }
-
-    private void startRendererDiscovery() {
-        try {
-            RendererDiscoverer.Description[] list = RendererDiscoverer.list(libVLC);
-            if (list == null) return;
-            for (RendererDiscoverer.Description desc : list) {
-                RendererDiscoverer discoverer = new RendererDiscoverer(libVLC, desc.name);
-                discoverer.setEventListener(event -> {
-                    if (event.type == RendererDiscoverer.Event.ItemAdded) {
-                        RendererItem item = event.getItem();
-                        if (item != null && !containsRenderer(item)) {
-                            item.retain();
-                            runOnUiThread(() -> foundRenderers.add(item));
-                        }
-                    } else if (event.type == RendererDiscoverer.Event.ItemDeleted) {
-                        RendererItem item = event.getItem();
-                        if (item != null) {
-                            runOnUiThread(() -> removeRenderer(item));
-                        }
-                    }
-                });
-                discoverer.start();
-                discoverers.add(discoverer);
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private boolean containsRenderer(RendererItem target) {
-        for (RendererItem item : foundRenderers) {
-            if (item.name != null && item.name.equals(target.name)) return true;
-        }
-        return false;
-    }
-
-    private void removeRenderer(RendererItem target) {
-        for (int i = foundRenderers.size() - 1; i >= 0; i--) {
-            RendererItem item = foundRenderers.get(i);
-            if (item.name != null && item.name.equals(target.name)) {
-                item.release();
-                foundRenderers.remove(i);
-            }
-        }
-    }
-
-    private void stopRendererDiscovery() {
-        for (RendererDiscoverer d : discoverers) {
-            try {
-                d.stop();
-                d.release();
-            } catch (Exception ignored) {
-            }
-        }
-        discoverers.clear();
-        for (RendererItem item : foundRenderers) {
-            try {
-                item.release();
-            } catch (Exception ignored) {
-            }
-        }
-        foundRenderers.clear();
-    }
-
-    private void showCastDialog() {
-        handler.removeCallbacks(hideControlsRunnable);
-        List<String> options = new ArrayList<>();
-        final int rendererCount = foundRenderers.size();
-
-        for (RendererItem item : foundRenderers) {
-            boolean isCurrent = activeRenderer != null && activeRenderer.name.equals(item.name);
-            String label = "📺 " + (item.displayName != null ? item.displayName : item.name);
-            if (isCurrent) label += " (Conectado)";
-            options.add(label);
-        }
-
-        if (activeRenderer != null) {
-            options.add("📱 Volver a este móvil");
-        }
-        options.add("↗ Abrir en otra app (VLC / Web Video Cast)");
-
-        String title = rendererCount > 0
-                ? "Enviar señal a la TV"
-                : "Sin TVs Cast detectadas en tu Wi-Fi";
-
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setItems(options.toArray(new String[0]), (dialog, which) -> {
-                    if (which < rendererCount) {
-                        RendererItem selected = foundRenderers.get(which);
-                        activeRenderer = selected;
-                        mediaPlayer.setRenderer(selected);
-                        showIndicator("📺 Enviando a " + selected.displayName);
-                    } else if (activeRenderer != null && which == rendererCount) {
-                        activeRenderer = null;
-                        mediaPlayer.setRenderer(null);
-                        showIndicator("📱 Reproduciendo en el móvil");
-                    } else {
-                        openExternalCast();
-                    }
-                    scheduleHideControls();
-                })
-                .setNegativeButton("Cancelar", (d, w) -> scheduleHideControls())
-                .show();
-    }
-
-    private void openExternalCast() {
-        try {
-            if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                mediaPlayer.pause();
-                syncPlayPauseIcons(false);
-            }
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(Uri.parse(streamUrl), "video/*");
-            intent.putExtra("title", videoTitle);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(Intent.createChooser(intent, "Enviar / reproducir en…"));
-        } catch (Exception e) {
-            Toast.makeText(this, "No se encontró una app para enviar a la TV", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private boolean handleTouch(View v, MotionEvent event) {
-        int width = v.getWidth();
-        int height = v.getHeight();
-        if (width == 0 || height == 0) return true;
-
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                startX = event.getX();
-                startY = event.getY();
-                isDragging = false;
-                startVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
-                WindowManager.LayoutParams lp = getWindow().getAttributes();
-                startBrightness = lp.screenBrightness < 0 ? 0.5f : lp.screenBrightness;
-                return true;
-
-            case MotionEvent.ACTION_MOVE:
-                float deltaY = startY - event.getY();
-                if (Math.abs(deltaY) > dp(16)) {
-                    isDragging = true;
-                    float ratio = deltaY / (height * 0.7f);
-                    if (startX < width / 2f) {
-                        float newBrightness = Math.max(0.02f, Math.min(1.0f, startBrightness + ratio));
-                        WindowManager.LayoutParams params = getWindow().getAttributes();
-                        params.screenBrightness = newBrightness;
-                        getWindow().setAttributes(params);
-                        showIndicator("☀ Brillo: " + Math.round(newBrightness * 100) + "%");
-                    } else {
-                        int newVol = Math.max(0, Math.min(maxVolume, startVolume + Math.round(ratio * maxVolume)));
-                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, newVol, 0);
-                        int pct = Math.round((newVol * 100f) / Math.max(1, maxVolume));
-                        showIndicator("🔊 Volumen: " + pct + "%");
-                    }
-                }
-                return true;
-
-            case MotionEvent.ACTION_UP:
-                if (!isDragging) {
-                    long now = System.currentTimeMillis();
-                    if (now - lastTapTime < 280) {
-                        togglePlayPause();
-                    } else {
-                        toggleControls();
-                    }
-                    lastTapTime = now;
-                }
-                return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) {
-            togglePlayPause();
-            return true;
-        }
-        if (keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) {
-            seekBy(-10000);
-            return true;
-        }
-        if (keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) {
-            seekBy(10000);
-            return true;
-        }
-        if (!controlsVisible) {
-            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
-                seekBy(-10000);
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                seekBy(10000);
-                return true;
-            }
-            if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
-                    || keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                showControls();
-                return true;
-            }
-        } else {
-            scheduleHideControls();
-        }
-        return super.onKeyDown(keyCode, event);
-    }
-
-    private void showIndicator(String text) {
-        indicatorText.setText(text);
-        indicatorText.setVisibility(View.VISIBLE);
-        handler.removeCallbacks(hideIndicatorRunnable);
-        handler.postDelayed(hideIndicatorRunnable, 900);
-    }
-
-    private void showControls() {
-        controlsVisible = true;
-        if (topBar != null) topBar.setVisibility(View.VISIBLE);
-        if (bottomBar != null) bottomBar.setVisibility(View.VISIBLE);
-        scheduleHideControls();
-        hideSystemUI();
-    }
-
-    private void toggleControls() {
-        if (controlsVisible) {
-            controlsVisible = false;
-            if (topBar != null) topBar.setVisibility(View.GONE);
-            if (bottomBar != null) bottomBar.setVisibility(View.GONE);
-            handler.removeCallbacks(hideControlsRunnable);
-        } else {
-            showControls();
-        }
-    }
-
-    private void scheduleHideControls() {
-        handler.removeCallbacks(hideControlsRunnable);
-        handler.postDelayed(hideControlsRunnable, 4000);
-    }
-
-    private void syncPlayPauseIcons(boolean isPlaying) {
-        if (playPauseBtn != null) {
-            playPauseBtn.setImageResource(isPlaying
-                    ? android.R.drawable.ic_media_pause
-                    : android.R.drawable.ic_media_play);
-        }
-        if (bottomPlayBtn != null) {
-            bottomPlayBtn.setText(isPlaying ? "⏸ Pausa" : "▶ Play");
-        }
-    }
-
-    private void togglePlayPause() {
-        if (mediaPlayer == null) return;
-        if (mediaPlayer.isPlaying()) {
-            mediaPlayer.pause();
-            syncPlayPauseIcons(false);
-            handler.removeCallbacks(hideControlsRunnable);
-            if (topBar != null) topBar.setVisibility(View.VISIBLE);
-            if (bottomBar != null) bottomBar.setVisibility(View.VISIBLE);
-            controlsVisible = true;
-        } else {
-            mediaPlayer.play();
-            syncPlayPauseIcons(true);
-            showControls();
-        }
-    }
-
-    private void hideSystemUI() {
-        getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_FULLSCREEN
-                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-        );
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        handler.removeCallbacksAndMessages(null);
-        stopRendererDiscovery();
-        if (mediaPlayer != null) {
-            long pos = mediaPlayer.getTime();
-            reportStoppedProgressToJellyfin(pos);
-            mediaPlayer.stop();
-            mediaPlayer.detachViews();
-        }
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        if (mediaPlayer != null) mediaPlayer.release();
-        if (libVLC != null) libVLC.release();
-    }
-}
+        int currentId = mediaPla
