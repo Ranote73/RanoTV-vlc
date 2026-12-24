@@ -415,6 +415,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
 
   <main id="freeView" class="search-wrap hidden">
     <div class="free-tiles" id="freeTilesContainer" role="tablist" aria-label="Listas IPTV"></div>
+
     <div id="customM3uPanel" class="login-card hidden" style="max-width:560px;margin:0 0 18px;padding:18px 20px">
       <div class="brand" style="font-size:18px;margin-bottom:6px">AÑADIR <span>LISTA M3U</span></div>
       <label for="customListName">Nombre del botón</label>
@@ -426,6 +427,23 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
         <button class="btn btn-glass" id="cancelCustomListBtn" type="button">Cancelar</button>
       </div>
     </div>
+
+    <div id="xtreamPanel" class="login-card hidden" style="max-width:560px;margin:0 0 18px;padding:18px 20px">
+      <div class="brand" style="font-size:18px;margin-bottom:6px">ACCESO <span>XTREAM / IPTV</span></div>
+      <label for="xtreamName">Nombre del botón</label>
+      <input id="xtreamName" placeholder="Ej: Mi IPTV">
+      <label for="xtreamServer">URL / Servidor (con http:// y puerto si tiene)</label>
+      <input id="xtreamServer" placeholder="http://servidor.com:8080">
+      <label for="xtreamUser">Usuario</label>
+      <input id="xtreamUser" autocomplete="off" placeholder="Tu usuario">
+      <label for="xtreamPass">Contraseña</label>
+      <input id="xtreamPass" type="password" autocomplete="off" placeholder="Tu contraseña">
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="saveXtreamBtn" type="button">Conectar y guardar</button>
+        <button class="btn btn-glass" id="cancelXtreamBtn" type="button">Cancelar</button>
+      </div>
+    </div>
+
     <div class="search-bar">
       <input id="freeSearchInput" placeholder="Buscar canal o película…">
     </div>
@@ -556,9 +574,12 @@ const WHATSAPP_NUMBER = '34650414996';
 const CUSTOM_LISTS_KEY = 'ranomax_custom_m3u_v1';
 const FIXED_M3U_LISTS = [
   { id: 'es_iptv', icon: '🇪🇸', label: 'España Gratis', url: 'https://iptv-org.github.io/iptv/countries/es.m3u', fixed: true },
-  { id: 'es_m3ucl', icon: '📺', label: 'España Alt', url: 'https://www.m3u.cl/lista/ES.m3u', fixed: true },
+  { id: 'es_lang', icon: '📺', label: 'Español', url: 'https://iptv-org.github.io/iptv/languages/spa.m3u', fixed: true },
   { id: 'movies_free', icon: '🎬', label: 'Cine Gratis', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', fixed: true },
-  { id: 'sports_free', icon: '⚽', label: 'Deportes', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', fixed: true }
+  { id: 'sports_free', icon: '⚽', label: 'Deportes', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', fixed: true },
+  { id: 'series_free', icon: '📺', label: 'Series TV', url: 'https://iptv-org.github.io/iptv/categories/series.m3u', fixed: true },
+  { id: 'kids_free', icon: '🧸', label: 'Infantil', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', fixed: true },
+  { id: 'doc_free', icon: '🌍', label: 'Documentales', url: 'https://iptv-org.github.io/iptv/categories/documentary.m3u', fixed: true }
 ];
 let currentM3uId = FIXED_M3U_LISTS[0].id;
 let selectedGenre = 'Todos';
@@ -575,7 +596,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="6.0.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="6.1.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -1154,7 +1175,7 @@ $('sendRequestBtn').onclick = () => {
 };
 $('searchInput').oninput = filterSearch;
 
-/* ===== TV EN DIRECTO (DIAL + TIMEOUT + CACHÉ) ===== */
+/* ===== TV EN DIRECTO (DIAL + M3U + XTREAM + TIMEOUT + CACHÉ) ===== */
 function getCustomLists() {
   try {
     const arr = JSON.parse(localStorage.getItem(CUSTOM_LISTS_KEY) || '[]');
@@ -1186,10 +1207,17 @@ function renderFreeTiles() {
     if (!item.fixed) {
       const del = document.createElement('span');
       del.textContent = '✕';
+      del.title = 'Eliminar lista';
       del.style.cssText = 'margin-left:4px;font-size:11px;opacity:.75;padding:0 3px';
       del.onclick = e => {
         e.stopPropagation();
         saveCustomLists(getCustomLists().filter(x => x.id !== item.id));
+        if (currentM3uId === item.id) {
+          currentM3uId = FIXED_M3U_LISTS[0].id;
+          freeItems = [];
+          $('freeGrid').innerHTML = '';
+          $('freeStatus').textContent = 'Lista eliminada.';
+        }
         renderFreeTiles();
       };
       btn.append(del);
@@ -1203,8 +1231,28 @@ function renderFreeTiles() {
   addBtn.className = 'free-tile';
   addBtn.style.borderStyle = 'dashed';
   addBtn.innerHTML = '<span class="tile-ico">➕</span><span class="tile-lbl">Añadir lista</span>';
-  addBtn.onclick = () => $('customM3uPanel').classList.toggle('hidden');
+  addBtn.onclick = () => {
+    $('xtreamPanel').classList.add('hidden');
+    $('customM3uPanel').classList.toggle('hidden');
+    if (!$('customM3uPanel').classList.contains('hidden')) {
+      focusFirst('#customListName', $('customM3uPanel'));
+    }
+  };
   container.append(addBtn);
+
+  const xtreamBtn = document.createElement('button');
+  xtreamBtn.type = 'button';
+  xtreamBtn.className = 'free-tile';
+  xtreamBtn.style.borderStyle = 'dashed';
+  xtreamBtn.innerHTML = '<span class="tile-ico">🔐</span><span class="tile-lbl">Añadir Xtream</span>';
+  xtreamBtn.onclick = () => {
+    $('customM3uPanel').classList.add('hidden');
+    $('xtreamPanel').classList.toggle('hidden');
+    if (!$('xtreamPanel').classList.contains('hidden')) {
+      focusFirst('#xtreamName', $('xtreamPanel'));
+    }
+  };
+  container.append(xtreamBtn);
 }
 
 $('cancelCustomListBtn').onclick = () => {
@@ -1212,6 +1260,7 @@ $('cancelCustomListBtn').onclick = () => {
   $('customListName').value = '';
   $('customListUrl').value = '';
 };
+
 $('saveCustomListBtn').onclick = () => {
   const label = $('customListName').value.trim();
   const url = $('customListUrl').value.trim();
@@ -1226,6 +1275,43 @@ $('saveCustomListBtn').onclick = () => {
   $('customListName').value = '';
   $('customListUrl').value = '';
   $('customM3uPanel').classList.add('hidden');
+  renderFreeTiles();
+  loadM3uList(newItem.url, newItem.id);
+};
+
+$('cancelXtreamBtn').onclick = () => {
+  $('xtreamPanel').classList.add('hidden');
+  $('xtreamName').value = '';
+  $('xtreamServer').value = '';
+  $('xtreamUser').value = '';
+  $('xtreamPass').value = '';
+};
+
+$('saveXtreamBtn').onclick = () => {
+  const label = $('xtreamName').value.trim();
+  let server = $('xtreamServer').value.trim().replace(/\/+$/, '');
+  const user = $('xtreamUser').value.trim();
+  const pass = $('xtreamPass').value.trim();
+
+  if (!label || !server || !user || !pass) {
+    $('freeStatus').textContent = 'Rellena nombre, servidor, usuario y contraseña.';
+    return;
+  }
+  if (!/^https?:\/\//i.test(server)) {
+    server = 'http://' + server;
+  }
+
+  const m3uUrl = `${server}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=ts`;
+  const newItem = { id: 'xtream_' + Date.now(), icon: '🔐', label, url: m3uUrl, fixed: false };
+  const lists = getCustomLists();
+  lists.push(newItem);
+  saveCustomLists(lists);
+
+  $('xtreamName').value = '';
+  $('xtreamServer').value = '';
+  $('xtreamUser').value = '';
+  $('xtreamPass').value = '';
+  $('xtreamPanel').classList.add('hidden');
   renderFreeTiles();
   loadM3uList(newItem.url, newItem.id);
 };
