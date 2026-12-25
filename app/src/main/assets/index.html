@@ -454,7 +454,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
   <main id="requestsView" class="search-wrap hidden">
     <div class="login-card" style="max-width:560px;margin:0 auto">
       <div class="brand" style="font-size:24px;margin-bottom:6px">PEDIDOS <span>RANO MAX</span></div>
-      <p style="margin-top:0">¿Echas en falta alguna película, serie o canal? Escríbela aquí y se abrirá WhatsApp con tu petición lista para enviar.</p>
+      <p style="margin-top:0">¿Echas en falta alguna película, serie o canal? Escríbela aquí y se abrirá tu app de correo con la petición lista para enviar.</p>
       <label for="reqType">¿Qué quieres pedir?</label>
       <select id="reqType">
         <option value="Película">Película</option>
@@ -466,7 +466,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
       <input id="reqTitle" placeholder="Ej: Gladiator 2, temporada nueva de...">
       <label for="reqNotes">Detalles extra (opcional)</label>
       <input id="reqNotes" placeholder="Año, idioma, canal concreto...">
-      <button class="btn btn-accent" id="sendRequestBtn" type="button">Enviar por WhatsApp</button>
+      <button class="btn btn-accent" id="sendRequestBtn" type="button">Enviar por correo</button>
       <div id="reqStatus" class="muted" style="margin-top:12px;font-size:13px"></div>
     </div>
   </main>
@@ -569,7 +569,7 @@ const FAVS_KEY = 'ranomax_favs_v1';
 const M3U_CACHE_KEY = 'ranomax_m3u_cache_v1';
 const AUTH_URL = DEFAULT_SERVER + '/auth';
 const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
-const WHATSAPP_NUMBER = '34650414996';
+const REQUEST_EMAIL = 'elranodepuertoreal@gmail.com';
 
 const CUSTOM_LISTS_KEY = 'ranomax_custom_m3u_v1';
 const FIXED_M3U_LISTS = [
@@ -589,6 +589,13 @@ let allItems = [], latestItems = [], resumeItems = [], freeItems = [];
 let featuredItem = null, currentPlayItem = null, currentMediaSourceId = '', useCompat = false, activeTab = 'home';
 let currentAudioIndex = '', currentSubIndex = '', playerUiTimer = null, lastProgressSent = 0;
 
+function favsStorageKey() {
+  return `${FAVS_KEY}_${userId || 'anon'}`;
+}
+function progressStorageKey() {
+  return `${PROGRESS_KEY}_${userId || 'anon'}`;
+}
+
 const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
   const id = 'RANOMAX-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
   localStorage.setItem('ranomax_device_id', id);
@@ -596,7 +603,7 @@ const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
 })();
 
 function authHeader() {
-  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="6.1.0"${token ? `, Token="${token}"` : ''}`;
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="6.3.0"${token ? `, Token="${token}"` : ''}`;
 }
 function msg(t) { $('status').textContent = t; }
 function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
@@ -629,10 +636,10 @@ function fmtMeta(x) {
   return parts.join('');
 }
 
-/* ===== FAVORITOS / MI LISTA ===== */
+/* ===== FAVORITOS / MI LISTA (POR USUARIO + SINCRONIZADO CON JELLYFIN) ===== */
 function getFavIds() {
   try {
-    const arr = JSON.parse(localStorage.getItem(FAVS_KEY) || '[]');
+    const arr = JSON.parse(localStorage.getItem(favsStorageKey()) || '[]');
     return Array.isArray(arr) ? arr : [];
   } catch (_) { return []; }
 }
@@ -642,7 +649,13 @@ function toggleFav(id) {
   let favs = getFavIds();
   const exists = favs.includes(id);
   favs = exists ? favs.filter(x => x !== id) : [id, ...favs];
-  localStorage.setItem(FAVS_KEY, JSON.stringify(favs));
+  localStorage.setItem(favsStorageKey(), JSON.stringify(favs));
+
+  if (userId && token) {
+    api(`/Users/${encodeURIComponent(userId)}/FavoriteItems/${encodeURIComponent(id)}`, {
+      method: exists ? 'DELETE' : 'POST'
+    }).catch(() => {});
+  }
   return !exists;
 }
 function updateFavButton(btn, id) {
@@ -652,9 +665,9 @@ function updateFavButton(btn, id) {
   btn.classList.toggle('active-fav', active);
 }
 
-/* ===== PROGRESO DE REPRODUCCIÓN (LOCAL + JELLYFIN) ===== */
+/* ===== PROGRESO DE REPRODUCCIÓN (POR USUARIO + JELLYFIN) ===== */
 function getLocalProgress() {
-  try { return JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{}'); }
+  try { return JSON.parse(localStorage.getItem(progressStorageKey()) || '{}'); }
   catch (_) { return {}; }
 }
 function saveLocalProgress(itemId, seconds, duration) {
@@ -665,7 +678,7 @@ function saveLocalProgress(itemId, seconds, duration) {
   } else {
     map[itemId] = { time: seconds, duration: duration || 0, updated: Date.now() };
   }
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(map));
+  localStorage.setItem(progressStorageKey(), JSON.stringify(map));
 }
 function getResumeSeconds(x) {
   if (!x || !x.Id) return 0;
@@ -898,6 +911,11 @@ async function loadLibrary() {
     const movies = (moviesRes && moviesRes.Items) ? moviesRes.Items : [];
     const series = (seriesRes && seriesRes.Items) ? seriesRes.Items : [];
     allItems = [...movies, ...series];
+
+    // Sincronizar favoritos reales del usuario desde Jellyfin
+    const serverFavs = allItems.filter(x => x.UserData && x.UserData.IsFavorite).map(x => x.Id);
+    localStorage.setItem(favsStorageKey(), JSON.stringify(serverFavs));
+
     latestItems = Array.isArray(latestRes) && latestRes.length ? latestRes : allItems.slice(0, 18);
 
     const jfResume = (resumeRes && resumeRes.Items) ? resumeRes.Items : [];
@@ -1168,8 +1186,11 @@ $('sendRequestBtn').onclick = () => {
     return;
   }
   const who = userName || 'Usuario';
-  const text = `Hola, soy ${who}. Pedido en RANO MAX:\n• Tipo: ${type}\n• Título: ${title}${notes ? `\n• Notas: ${notes}` : ''}`;
-  window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, '_blank');
+  const subject = `Pedido RANO MAX (${type}): ${title}`;
+  const body = `Hola, soy ${who}.\n\nPedido en RANO MAX:\n• Tipo: ${type}\n• Título: ${title}${notes ? `\n• Notas: ${notes}` : ''}`;
+  const mailtoUrl = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailtoUrl;
+  $('reqStatus').textContent = 'Abriendo tu aplicación de correo…';
   $('reqTitle').value = '';
   $('reqNotes').value = '';
 };
