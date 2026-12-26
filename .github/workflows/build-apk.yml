@@ -17,16 +17,16 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
-         - name: Decodificar keystore
-     run: |
-       printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d ' \n\r' | base64 -d > app/ranomax.jks
-       ls -lh app/ranomax.jks
-
+      - name: Decodificar keystore
+        run: |
+          printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d ' \n\r' | base64 -d > app/ranomax.jks
+          ls -lh app/ranomax.jks
 
       - name: Compilar APK Release firmada
         env:
