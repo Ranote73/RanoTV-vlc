@@ -434,7 +434,1386 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
         <p class="hero-overview" id="heroOverview"></p>
         <div class="hero-actions">
           <button class="btn btn-primary" id="heroPlay" type="button">▶ Ver ahora</button>
+          <button class="btn btn-glass" id="heroInfo" type="button">ℹ Ficha</button>
+          <button class="btn btn-glass" id="heroFav" type="button">+ Mi lista</button>
+        </div>
+      </div>
+    </section>
+    <div class="content" id="rowsContainer"></div>
+  </main>
+
+  <main id="searchView" class="search-wrap hidden">
+    <div class="search-bar" id="searchBarWrap">
+      <input id="searchInput" placeholder="Buscar películas o series por título…">
+    </div>
+    <div class="genre-bar hidden" id="genreBar"></div>
+    <div class="grid" id="searchGrid"></div>
+  </main>
+
+  <main id="freeView" class="search-wrap hidden">
+    <div class="free-tiles" id="freeTilesContainer" role="tablist" aria-label="Listas IPTV"></div>
+
+    <div id="customM3uPanel" class="login-card hidden" style="max-width:560px;margin:0 0 18px;padding:18px 20px">
+      <div class="brand" style="font-size:18px;margin-bottom:6px">AÑADIR <span>LISTA M3U</span></div>
+      <label for="customListName">Nombre del botón</label>
+      <input id="customListName" placeholder="Ej: Mi Lista Fútbol">
+      <label for="customListUrl">Enlace (.m3u / .m3u8 / get.php)</label>
+      <input id="customListUrl" placeholder="http://... o https://...">
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="saveCustomListBtn" type="button">Guardar lista</button>
+        <button class="btn btn-glass" id="cancelCustomListBtn" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <div id="xtreamPanel" class="login-card hidden" style="max-width:560px;margin:0 0 18px;padding:18px 20px">
+      <div class="brand" style="font-size:18px;margin-bottom:6px">ACCESO <span>XTREAM / IPTV</span></div>
+      <label for="xtreamName">Nombre del botón</label>
+      <input id="xtreamName" placeholder="Ej: Mi IPTV">
+      <label for="xtreamServer">URL / Servidor (con http:// y puerto si tiene)</label>
+      <input id="xtreamServer" placeholder="http://servidor.com:8080">
+      <label for="xtreamUser">Usuario</label>
+      <input id="xtreamUser" autocomplete="off" placeholder="Tu usuario">
+      <label for="xtreamPass">Contraseña</label>
+      <input id="xtreamPass" type="password" autocomplete="off" placeholder="Tu contraseña">
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn-primary" id="saveXtreamBtn" type="button">Conectar y guardar</button>
+        <button class="btn btn-glass" id="cancelXtreamBtn" type="button">Cancelar</button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input id="freeSearchInput" placeholder="Buscar canal o película…">
+    </div>
+    <div id="freeStatus" class="muted" style="margin-bottom:14px;font-size:13.5px">Selecciona una categoría con el mando.</div>
+    <div class="dial-grid" id="freeGrid"></div>
+  </main>
+
+  <main id="requestsView" class="search-wrap hidden">
+    <div class="login-card" style="max-width:560px;margin:0 auto">
+      <div class="brand" style="font-size:24px;margin-bottom:6px">PEDIDOS <span>RANO MAX</span></div>
+      <p style="margin-top:0">¿Echas en falta alguna película, serie o canal? Escríbela aquí y se abrirá tu app de correo con la petición lista para enviar.</p>
+      <label for="reqType">¿Qué quieres pedir?</label>
+      <select id="reqType">
+        <option value="Película">Película</option>
+        <option value="Serie">Serie</option>
+        <option value="Canal de TV / Lista">Canal de TV / Lista</option>
+        <option value="Sugerencia o fallo">Sugerencia o fallo</option>
+      </select>
+      <label for="reqTitle">Título o descripción</label>
+      <input id="reqTitle" placeholder="Ej: Gladiator 2, temporada nueva de...">
+      <label for="reqNotes">Detalles extra (opcional)</label>
+      <input id="reqNotes" placeholder="Año, idioma, canal concreto...">
+      <button class="btn btn-accent" id="sendRequestBtn" type="button">Enviar por correo</button>
+      <div id="reqStatus" class="muted" style="margin-top:12px;font-size:13px"></div>
+    </div>
+  </main>
+
+  <button class="logout-fab" id="logout" type="button">Salir</button>
+</div>
+
+<div id="detailOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="modal-close" id="closeDetail" type="button" aria-label="Cerrar">✕</button>
+    <div class="modal-hero" id="detailHero">
+      <div class="modal-hero-inner">
+        <h2 class="modal-title" id="detailTitle"></h2>
+        <div class="meta-row" id="detailMeta"></div>
+        <div class="hero-actions" style="margin-top:14px">
+          <button class="btn btn-primary" id="detailPlay" type="button">▶ Ver ahora</button>
+          <button class="btn btn-glass" id="detailFav" type="button">+ Mi lista</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <p class="modal-overview" id="detailOverview"></p>
+      <div id="detailGenres" class="meta-row"></div>
+      <div id="directorSection" class="director-row hidden">
+        <span>Dirección:</span>
+        <div id="directorList" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
+      <div id="castSection" class="hidden">
+        <div class="subhead" id="castHeading">Reparto completo</div>
+        <div class="cast-grid" id="castGrid"></div>
+      </div>
+      <div id="episodesSection" class="hidden">
+        <div class="subhead">Temporadas y episodios</div>
+        <div id="season-tabs" class="season-tabs"></div>
+        <div class="ep-list" id="epList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="personOverlay" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <div class="modal">
+    <button class="modal-close" id="closePerson" type="button" aria-label="Cerrar">✕</button>
+    <div class="person-header">
+      <img id="personAvatar" class="person-avatar" alt="">
+      <div class="person-info">
+        <h2 id="personName">Cargando…</h2>
+        <div class="muted" id="personRole" style="font-size:13.5px;font-weight:600"></div>
+        <div id="personBio" class="person-bio hidden"></div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="subhead" id="filmographyTitle">En tu biblioteca</div>
+      <div id="filmographyGrid" class="filmography-grid"></div>
+      <div class="subhead" id="tmdbTitle" style="margin-top:26px">Filmografía completa (TMDB)</div>
+      <div id="tmdbGrid" class="filmography-grid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="playerOverlay" class="hidden">
+  <div class="player-top">
+    <div class="player-title" id="nowPlaying">Reproduciendo</div>
+    <div class="player-actions">
+      <button class="icon-btn" id="toggleMode" type="button">Directo</button>
+      <button class="icon-btn" id="castBtn" type="button" title="Enviar a otro dispositivo">Cast</button>
+      <button class="icon-btn" id="fsBtn" type="button">⛶</button>
+      <button class="icon-btn" id="closePlayer" type="button">✕ Cerrar</button>
+    </div>
+  </div>
+
+  <video id="player" playsinline autoplay x-webkit-airplay="allow"></video>
+
+  <div class="player-bottom">
+    <div class="player-progress-row">
+      <span class="player-time" id="timeCurrent">00:00:00</span>
+      <input type="range" id="seekBar" min="0" max="100" value="0" step="0.1" aria-label="Progreso">
+      <span class="player-time" id="timeTotal">00:00:00</span>
+    </div>
+    <div class="player-controls-row">
+      <div class="player-controls-left">
+        <button class="ctrl-btn" id="rewBtn" type="button">⏪ 10s</button>
+        <button class="ctrl-btn primary" id="playPauseBtn" type="button">⏸ Pausa</button>
+        <button class="ctrl-btn" id="fwdBtn" type="button">10s ⏩</button>
+        <button class="ctrl-btn" id="muteBtn" type="button">🔊</button>
+      </div>
+      <div class="player-controls-right">
+        <select id="audioSelect" class="player-select"><option value="">Audio: Por defecto</option></select>
+        <select id="subtitleSelect" class="player-select"><option value="">CC: Desactivados</option></select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT_SERVER = 'https://toni-k50in-1.tail49deaa.ts.net';
+const STORAGE_KEY = 'ranomax_session_v3';
+const PROGRESS_KEY = 'ranomax_progress_v1';
+const FAVS_KEY = 'ranomax_favs_v1';
+const M3U_CACHE_KEY = 'ranomax_m3u_cache_v1';
+const AUTH_URL = DEFAULT_SERVER + '/auth';
+const TMDB_API_KEY = '80edc7f13d0bdf9e3c8487f838a8bc62';
+const REQUEST_EMAIL = 'elranodepuertoreal@gmail.com';
+
+const CUSTOM_LISTS_KEY = 'ranomax_custom_m3u_v1';
+const FIXED_M3U_LISTS = [
+  { id: 'es_iptv', icon: '🇪🇸', label: 'España Gratis', url: 'https://iptv-org.github.io/iptv/countries/es.m3u', fixed: true },
+  { id: 'es_lang', icon: '📺', label: 'Español', url: 'https://iptv-org.github.io/iptv/languages/spa.m3u', fixed: true },
+  { id: 'movies_free', icon: '🎬', label: 'Cine Gratis', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u', fixed: true },
+  { id: 'sports_free', icon: '⚽', label: 'Deportes', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u', fixed: true },
+  { id: 'series_free', icon: '📺', label: 'Series TV', url: 'https://iptv-org.github.io/iptv/categories/series.m3u', fixed: true },
+  { id: 'kids_free', icon: '🧸', label: 'Infantil', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u', fixed: true },
+  { id: 'doc_free', icon: '🌍', label: 'Documentales', url: 'https://iptv-org.github.io/iptv/categories/documentary.m3u', fixed: true }
+];
+let currentM3uId = FIXED_M3U_LISTS[0].id;
+let selectedGenre = 'Todos';
+
+let base = DEFAULT_SERVER, token = '', userId = '', userName = '';
+let allItems = [], latestItems = [], resumeItems = [], freeItems = [];
+let featuredItem = null, currentPlayItem = null, currentMediaSourceId = '', useCompat = false, activeTab = 'home';
+let currentAudioIndex = '', currentSubIndex = '', playerUiTimer = null, lastProgressSent = 0;
+
+function favsStorageKey() {
+  return `${FAVS_KEY}_${userId || 'anon'}`;
+}
+function progressStorageKey() {
+  return `${PROGRESS_KEY}_${userId || 'anon'}`;
+}
+
+const deviceId = localStorage.getItem('ranomax_device_id') || (() => {
+  const id = 'RANOMAX-' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+  localStorage.setItem('ranomax_device_id', id);
+  return id;
+})();
+
+function authHeader() {
+  return `MediaBrowser Client="RANO MAX", Device="AndroidTV", DeviceId="${deviceId}", Version="6.3.0"${token ? `, Token="${token}"` : ''}`;
+}
+function msg(t) { $('status').textContent = t; }
+function cleanBase(s) { return (s || DEFAULT_SERVER).trim().replace(/\/+$/, ''); }
+function posterUrl(id, w = 360) {
+  return `${base}/Items/${encodeURIComponent(id)}/Images/Primary?maxWidth=${w}&quality=85&api_key=${encodeURIComponent(token)}`;
+}
+function backdropUrl(id, w = 1280) {
+  return `${base}/Items/${encodeURIComponent(id)}/Images/Backdrop?maxWidth=${w}&quality=82&api_key=${encodeURIComponent(token)}`;
+}
+function fmtRuntime(ticks) {
+  if (!ticks) return '';
+  const mins = Math.round(ticks / 600000000);
+  if (mins < 60) return `${mins} min`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
+function fmtExactTime(sec) {
+  const s = Math.max(0, Math.floor(isFinite(sec) ? sec : 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rs = s % 60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(rs).padStart(2,'0')}`;
+}
+function fmtMeta(x) {
+  const parts = [];
+  if (x.ProductionYear) parts.push(`<span>${x.ProductionYear}</span>`);
+  if (x.OfficialRating) parts.push(`<span class="pill">${x.OfficialRating}</span>`);
+  const rt = fmtRuntime(x.RunTimeTicks);
+  if (rt) parts.push(`<span>${rt}</span>`);
+  if (x.CommunityRating) parts.push(`<span class="star">★ ${x.CommunityRating.toFixed(1)}</span>`);
+  return parts.join('');
+}
+
+/* ===== FAVORITOS / MI LISTA (POR USUARIO + SINCRONIZADO CON JELLYFIN) ===== */
+function getFavIds() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(favsStorageKey()) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+function isFav(id) { return getFavIds().includes(id); }
+function toggleFav(id) {
+  if (!id) return false;
+  let favs = getFavIds();
+  const exists = favs.includes(id);
+  favs = exists ? favs.filter(x => x !== id) : [id, ...favs];
+  localStorage.setItem(favsStorageKey(), JSON.stringify(favs));
+
+  if (userId && token) {
+    api(`/Users/${encodeURIComponent(userId)}/FavoriteItems/${encodeURIComponent(id)}`, {
+      method: exists ? 'DELETE' : 'POST'
+    }).catch(() => {});
+  }
+  return !exists;
+}
+function updateFavButton(btn, id) {
+  if (!btn || !id) return;
+  const active = isFav(id);
+  btn.textContent = active ? '✓ En mi lista' : '+ Mi lista';
+  btn.classList.toggle('active-fav', active);
+}
+
+/* ===== PROGRESO DE REPRODUCCIÓN (POR USUARIO + JELLYFIN) ===== */
+function getLocalProgress() {
+  try { return JSON.parse(localStorage.getItem(progressStorageKey()) || '{}'); }
+  catch (_) { return {}; }
+}
+function saveLocalProgress(itemId, seconds, duration) {
+  if (!itemId || !isFinite(seconds) || seconds < 5) return;
+  const map = getLocalProgress();
+  if (isFinite(duration) && duration > 0 && seconds / duration > 0.95) {
+    delete map[itemId];
+  } else {
+    map[itemId] = { time: seconds, duration: duration || 0, updated: Date.now() };
+  }
+  localStorage.setItem(progressStorageKey(), JSON.stringify(map));
+}
+function getResumeSeconds(x) {
+  if (!x || !x.Id) return 0;
+  const local = getLocalProgress()[x.Id];
+  if (local && local.time > 5) return local.time;
+  if (x.UserData && x.UserData.PlaybackPositionTicks > 0 && !x.UserData.Played) {
+    return x.UserData.PlaybackPositionTicks / 10000000;
+  }
+  return 0;
+}
+function getResumePercentage(x) {
+  if (!x || !x.Id) return 0;
+  const local = getLocalProgress()[x.Id];
+  if (local && local.duration > 0 && local.time > 5) {
+    return Math.min(100, (local.time / local.duration) * 100);
+  }
+  if (x.UserData && x.UserData.PlayedPercentage > 0 && x.UserData.PlayedPercentage < 95 && !x.UserData.Played) {
+    return Math.min(100, x.UserData.PlayedPercentage);
+  }
+  return 0;
+}
+function reportPlaybackProgress(itemId, seconds, isPaused = false, isStopped = false) {
+  if (!itemId || !isFinite(seconds)) return;
+  const ticks = Math.floor(seconds * 10000000);
+  const endpoint = isStopped ? '/Sessions/Playing/Stopped' : '/Sessions/Playing/Progress';
+  api(endpoint, {
+    method: 'POST',
+    body: JSON.stringify({
+      ItemId: itemId,
+      PositionTicks: ticks,
+      IsPaused: isPaused,
+      PlayMethod: useCompat ? 'Transcode' : 'DirectStream'
+    })
+  }).catch(() => {});
+}
+
+window.onVlcProgressSaved = function(itemId, seconds, duration) {
+  if (itemId && seconds >= 5) {
+    saveLocalProgress(itemId, seconds, duration || 0);
+    reportPlaybackProgress(itemId, seconds, true, true);
+    loadLibrary();
+  }
+};
+
+/* ===== NAVEGACIÓN ESPACIAL D-PAD ===== */
+function getActiveContainer() {
+  if (!$('playerOverlay').classList.contains('hidden')) return $('playerOverlay');
+  if (!$('welcomeOverlay').classList.contains('hidden')) return $('welcomeOverlay');
+  if (!$('personOverlay').classList.contains('hidden')) return $('personOverlay');
+  if (!$('detailOverlay').classList.contains('hidden')) return $('detailOverlay');
+  if (!$('appView').classList.contains('hidden')) return $('appView');
+  return $('loginView');
+}
+function getFocusables(container) {
+  return Array.from(
+    container.querySelectorAll('button, article.card, .cast-card, .ep-card, .season-tab, .person-chip, .free-tile, .genre-pill, .dial-card, input:not([type="hidden"]), select')
+  ).filter(el => el.offsetParent !== null && !el.disabled);
+}
+function focusFirst(selector, root) {
+  setTimeout(() => {
+    const scope = root || getActiveContainer();
+    const target = selector ? scope.querySelector(selector) : getFocusables(scope)[0];
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+  }, 120);
+}
+
+document.addEventListener('keydown', e => {
+  const key = e.key;
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(key)) {
+    const active = document.activeElement;
+    if (active && active.tagName === 'SELECT') return;
+    if (active && active.tagName === 'INPUT' && (key === 'ArrowLeft' || key === 'ArrowRight')) return;
+
+    const container = getActiveContainer();
+    const focusables = getFocusables(container);
+    if (!focusables.length) return;
+
+    if (!active || !focusables.includes(active)) {
+      e.preventDefault();
+      focusables[0].focus();
+      focusables[0].scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      return;
+    }
+
+    const cRect = active.getBoundingClientRect();
+    const cx = cRect.left + cRect.width / 2;
+    const cy = cRect.top + cRect.height / 2;
+    let best = null, bestScore = Infinity;
+
+    for (const el of focusables) {
+      if (el === active) continue;
+      const r = el.getBoundingClientRect();
+      const ex = r.left + r.width / 2;
+      const ey = r.top + r.height / 2;
+      const dx = ex - cx;
+      const dy = ey - cy;
+
+      if (key === 'ArrowRight' && dx <= 8) continue;
+      if (key === 'ArrowLeft' && dx >= -8) continue;
+      if (key === 'ArrowDown' && dy <= 8) continue;
+      if (key === 'ArrowUp' && dy >= -8) continue;
+
+      const primary = (key === 'ArrowLeft' || key === 'ArrowRight') ? Math.abs(dx) : Math.abs(dy);
+      const secondary = (key === 'ArrowLeft' || key === 'ArrowRight') ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + secondary * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+
+    if (best) {
+      e.preventDefault();
+      best.focus();
+      best.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }
+    return;
+  }
+
+  if (key === 'Escape' || key === 'Backspace' || key === 'GoBack') {
+    if (document.activeElement && ['INPUT','TEXTAREA'].includes(document.activeElement.tagName) && key === 'Backspace') return;
+    if (!$('playerOverlay').classList.contains('hidden')) { e.preventDefault(); closePlayer(); }
+    else if (!$('personOverlay').classList.contains('hidden')) { e.preventDefault(); closePerson(); }
+    else if (!$('detailOverlay').classList.contains('hidden')) { e.preventDefault(); closeDetail(); }
+  }
+});
+
+async function api(path, opts = {}) {
+  const auth = authHeader();
+  const r = await fetch(base + path, {
+    ...opts,
+    headers: {
+      ...(opts.headers || {}),
+      'Authorization': auth,
+      'X-Emby-Authorization': auth,
+      'Content-Type': 'application/json'
+    }
+  });
+  if (r.status === 401) {
+    forceRelogin('Tu sesión ha caducado. Vuelve a iniciar sesión.');
+    throw new Error('Sesión caducada (401)');
+  }
+  if (!r.ok) throw new Error(`Jellyfin respondió ${r.status} ${r.statusText}`);
+  return r.status === 204 ? null : r.json();
+}
+
+function forceRelogin(message) {
+  token = ''; userId = ''; userName = '';
+  localStorage.removeItem(STORAGE_KEY);
+  $('appView').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+  msg(message || 'Inicia sesión de nuevo.');
+}
+
+window.addEventListener('scroll', () => {
+  $('navbar').classList.toggle('scrolled', window.scrollY > 36);
+});
+
+async function authWithRanoMax(mode) {
+  base = cleanBase($('server').value || DEFAULT_SERVER);
+  const username = $('username').value.trim();
+  const password = $('password').value;
+  if (!username || !password) {
+    msg('Introduce tu usuario y contraseña de RANO MAX.');
+    return;
+  }
+  $('connect').disabled = true;
+  $('register').disabled = true;
+  msg(mode === 'register' ? 'Creando cuenta…' : 'Iniciando sesión…');
+  try {
+    const r = await fetch(`${AUTH_URL}/${mode}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || `Error (${r.status})`);
+    token = data.AccessToken;
+    userId = data.UserId;
+    userName = data.appUser || data.UserName || username;
+    if ($('remember').checked) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ base, token, userId, userName }));
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+    $('password').value = '';
+    $('connect').disabled = false;
+    $('register').disabled = false;
+    if (mode === 'register') {
+      $('welcomeOverlay').classList.remove('hidden');
+      focusFirst('#welcomeOk', $('welcomeOverlay'));
+      $('welcomeOk').onclick = () => {
+        $('welcomeOverlay').classList.add('hidden');
+        enterApp();
+      };
+    } else {
+      enterApp();
+    }
+  } catch (e) {
+    msg('Error: ' + e.message);
+    $('connect').disabled = false;
+    $('register').disabled = false;
+  }
+}
+
+$('connect').onclick = () => authWithRanoMax('login');
+$('register').onclick = () => authWithRanoMax('register');
+
+async function enterApp() {
+  $('loginView').classList.add('hidden');
+  $('welcomeOverlay').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  $('heroTitle').textContent = 'Cargando catálogo…';
+  $('heroOverview').textContent = 'Conectando con el servidor…';
+  setTab('home');
+  await loadLibrary();
+  focusFirst('#heroPlay', $('appView'));
+}
+
+async function loadLibrary() {
+  const fields = 'Overview,Genres,RunTimeTicks,CommunityRating,OfficialRating,ProductionYear,DateCreated,BackdropImageTags,UserData';
+  try {
+    const [moviesRes, seriesRes, latestRes, resumeRes] = await Promise.all([
+      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Movie&SortBy=DateCreated&SortOrder=Descending&Fields=${fields}&Limit=500`),
+      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Series&SortBy=DateCreated&SortOrder=Descending&Fields=${fields}&Limit=200`).catch(() => ({ Items: [] })),
+      api(`/Users/${encodeURIComponent(userId)}/Items/Latest?IncludeItemTypes=Movie,Series&Fields=${fields}&Limit=20`).catch(() => []),
+      api(`/Users/${encodeURIComponent(userId)}/Items/Resume?Limit=20&Fields=${fields}`).catch(() => ({ Items: [] }))
+    ]);
+
+    const movies = (moviesRes && moviesRes.Items) ? moviesRes.Items : [];
+    const series = (seriesRes && seriesRes.Items) ? seriesRes.Items : [];
+    allItems = [...movies, ...series];
+
+    // Sincronizar favoritos reales del usuario desde Jellyfin
+    const serverFavs = allItems.filter(x => x.UserData && x.UserData.IsFavorite).map(x => x.Id);
+    localStorage.setItem(favsStorageKey(), JSON.stringify(serverFavs));
+
+    latestItems = Array.isArray(latestRes) && latestRes.length ? latestRes : allItems.slice(0, 18);
+
+    const jfResume = (resumeRes && resumeRes.Items) ? resumeRes.Items : [];
+    const localMap = getLocalProgress();
+    const seen = new Set(jfResume.map(x => x.Id));
+    const localResume = allItems.filter(x => localMap[x.Id] && !seen.has(x.Id));
+    resumeItems = [...jfResume, ...localResume];
+
+    const heroCandidates = latestItems.filter(x => x.BackdropImageTags && x.BackdropImageTags.length);
+    featuredItem = heroCandidates[0] || latestItems[0] || allItems[0] || null;
+    renderHero(featuredItem);
+    renderRows();
+  } catch (e) {
+    $('heroTitle').textContent = 'No se pudo cargar';
+    $('heroOverview').textContent = 'Error de conexión con Jellyfin: ' + e.message;
+  }
+}
+
+function getContinueWatchingList() {
+  const localMap = getLocalProgress();
+  const byId = new Map();
+
+  (resumeItems || []).forEach(x => {
+    if (!x || !x.Id) return;
+    if (x.UserData && (x.UserData.Played || x.UserData.PlayedPercentage >= 95)) return;
+    if (getResumeSeconds(x) > 5) byId.set(x.Id, x);
+  });
+
+  Object.keys(localMap).forEach(id => {
+    if (!byId.has(id) && localMap[id] && localMap[id].time > 5) {
+      const found = allItems.find(x => x.Id === id);
+      if (found) byId.set(id, found);
+    }
+  });
+
+  return Array.from(byId.values()).sort((a, b) => {
+    const ta = (localMap[a.Id] && localMap[a.Id].updated) || 0;
+    const tb = (localMap[b.Id] && localMap[b.Id].updated) || 0;
+    return tb - ta;
+  });
+}
+
+function renderHero(x) {
+  if (!x) {
+    $('heroTitle').textContent = 'Tu biblioteca está vacía';
+    $('heroOverview').textContent = '';
+    return;
+  }
+  const hasBackdrop = x.BackdropImageTags && x.BackdropImageTags.length > 0;
+  $('heroBgImg').style.backgroundImage = `url("${hasBackdrop ? backdropUrl(x.Id, 1400) : posterUrl(x.Id, 900)}")`;
+  $('heroBadge').textContent = x.Type === 'Series' ? 'Serie destacada' : 'Estreno destacado';
+  $('heroTitle').textContent = x.Name || '';
+  $('heroMeta').innerHTML = fmtMeta(x);
+  $('heroOverview').textContent = x.Overview || 'Sin sinopsis disponible.';
+  const resumeSec = getResumeSeconds(x);
+  $('heroPlay').textContent = resumeSec > 5 && x.Type !== 'Series'
+    ? `▶ Reanudar (${fmtExactTime(resumeSec)})`
+    : '▶ Ver ahora';
+  $('heroPlay').onclick = () => x.Type === 'Series' ? openDetail(x) : playItem(x, false);
+  $('heroInfo').onclick = () => openDetail(x);
+  updateFavButton($('heroFav'), x.Id);
+  $('heroFav').onclick = () => {
+    toggleFav(x.Id);
+    updateFavButton($('heroFav'), x.Id);
+    if (activeTab === 'home') renderRows();
+  };
+}
+
+function makeCard(x, onSelect, isWide = false) {
+  const card = document.createElement('article');
+  card.className = 'card' + (isWide ? ' card-wide' : '');
+  card.tabIndex = 0;
+
+  const media = document.createElement('div');
+  media.className = 'card-media';
+  const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.alt = x.Name;
+  const hasBackdrop = x.BackdropImageTags && x.BackdropImageTags.length > 0;
+  img.src = (isWide && hasBackdrop) ? backdropUrl(x.Id, 640) : posterUrl(x.Id, 340);
+
+  const badge = document.createElement('div');
+  badge.className = 'card-preview-badge';
+  badge.textContent = '▶';
+  badge.onclick = e => {
+    e.stopPropagation();
+    if (onSelect) onSelect(x);
+    else if (x.Type === 'Series') openDetail(x);
+    else playItem(x, false);
+  };
+  media.append(img, badge);
+
+  const pct = getResumePercentage(x);
+  if (pct > 0 && pct < 96) {
+    const bar = document.createElement('div');
+    bar.className = 'progress-bar';
+    const fill = document.createElement('i');
+    fill.style.width = `${pct}%`;
+    bar.append(fill);
+    media.append(bar);
+  }
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  const t = document.createElement('div');
+  t.className = 'card-title';
+  t.textContent = x.Name;
+  const syn = document.createElement('div');
+  syn.className = 'card-synopsis';
+  const resumeSec = getResumeSeconds(x);
+  if (resumeSec > 5) {
+    syn.classList.add('resume-time');
+    syn.textContent = `⏱ Seguir en ${fmtExactTime(resumeSec)}`;
+  } else {
+    const yearLabel = x.ProductionYear ? `${x.ProductionYear} · ` : '';
+    syn.textContent = x.Overview ? `${yearLabel}${x.Overview}` : (x.ProductionYear ? `${x.ProductionYear}` : 'Sin sinopsis disponible.');
+  }
+  body.append(t, syn);
+
+  card.append(media, body);
+  const handler = onSelect ? () => onSelect(x) : () => openDetail(x);
+  card.onclick = handler;
+  card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handler(); } };
+  return card;
+}
+
+function addRow(title, list, isWide = false) {
+  if (!list || !list.length) return;
+  const sec = document.createElement('section');
+  sec.className = 'section';
+  const h = document.createElement('h2');
+  h.className = 'section-title';
+  h.textContent = title;
+  const rail = document.createElement('div');
+  rail.className = 'rail';
+  list.forEach(x => rail.append(makeCard(x, null, isWide)));
+  sec.append(h, rail);
+  $('rowsContainer').append(sec);
+}
+
+function renderGenreBar(items) {
+  const bar = $('genreBar');
+  const set = new Set(['Todos']);
+  items.forEach(x => (x.Genres || []).forEach(g => set.add(g)));
+  const genres = Array.from(set).slice(0, 14);
+  if (genres.length <= 1) { bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '';
+  genres.forEach(g => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'genre-pill' + (selectedGenre === g ? ' active' : '');
+    b.textContent = g;
+    b.onclick = () => {
+      selectedGenre = g;
+      renderRows();
+    };
+    bar.append(b);
+  });
+}
+
+function renderRows() {
+  $('rowsContainer').innerHTML = '';
+  const movies = allItems.filter(x => x.Type === 'Movie');
+  const series = allItems.filter(x => x.Type === 'Series');
+  const favIds = getFavIds();
+  const favList = allItems.filter(x => favIds.includes(x.Id));
+  const continueList = getContinueWatchingList();
+
+  if (activeTab === 'home') {
+    if (continueList.length) addRow('Seguir viendo', continueList, true);
+    if (favList.length) addRow('Mi lista', favList, false);
+    addRow('Novedades', latestItems, false);
+    addRow('Cine', movies, false);
+    addRow('Series', series, false);
+  } else if (activeTab === 'movies') {
+    renderGenreBar(movies);
+    const filtered = selectedGenre === 'Todos' ? movies : movies.filter(x => (x.Genres || []).includes(selectedGenre));
+    renderGrid(filtered);
+  } else if (activeTab === 'series') {
+    renderGenreBar(series);
+    const filtered = selectedGenre === 'Todos' ? series : series.filter(x => (x.Genres || []).includes(selectedGenre));
+    renderGrid(filtered);
+  } else if (activeTab === 'favs') {
+    $('genreBar').classList.add('hidden');
+    renderGrid(favList);
+  }
+}
+
+function renderGrid(list) {
+  const g = $('searchGrid');
+  g.innerHTML = '';
+  if (!list.length) {
+    g.innerHTML = '<p class="muted">No hay títulos para mostrar aquí todavía.</p>';
+    return;
+  }
+  list.forEach(x => g.append(makeCard(x)));
+}
+
+function setTab(tab) {
+  activeTab = tab;
+  selectedGenre = 'Todos';
+  ['tabHome','tabMovies','tabSeries','tabFavs','tabSearch','tabFree','tabRequests'].forEach(id => {
+    if ($(id)) $(id).classList.remove('active');
+  });
+  $('homeView').classList.add('hidden');
+  $('searchView').classList.add('hidden');
+  $('freeView').classList.add('hidden');
+  $('requestsView').classList.add('hidden');
+
+  if (tab === 'home') {
+    $('tabHome').classList.add('active');
+    $('homeView').classList.remove('hidden');
+    renderRows();
+    focusFirst('#heroPlay', $('appView'));
+  } else if (tab === 'free') {
+    $('tabFree').classList.add('active');
+    $('freeView').classList.remove('hidden');
+    renderFreeTiles();
+    if (!freeItems.length) loadM3uList(FIXED_M3U_LISTS[0].url, FIXED_M3U_LISTS[0].id);
+    focusFirst('.free-tile.active', $('freeView'));
+  } else if (tab === 'requests') {
+    $('tabRequests').classList.add('active');
+    $('requestsView').classList.remove('hidden');
+    focusFirst('#reqType', $('requestsView'));
+  } else {
+    if (tab === 'movies') $('tabMovies').classList.add('active');
+    if (tab === 'series') $('tabSeries').classList.add('active');
+    if (tab === 'favs') $('tabFavs').classList.add('active');
+    if (tab === 'search') $('tabSearch').classList.add('active');
+    $('searchView').classList.remove('hidden');
+    if (tab === 'search') {
+      $('searchBarWrap').classList.remove('hidden');
+      $('genreBar').classList.add('hidden');
+      filterSearch();
+      focusFirst('#searchInput', $('searchView'));
+    } else {
+      $('searchBarWrap').classList.add('hidden');
+      renderRows();
+      focusFirst('.card', $('searchView'));
+    }
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function filterSearch() {
+  const q = $('searchInput').value.trim().toLowerCase();
+  const list = q ? allItems.filter(x => x.Name.toLowerCase().includes(q)) : allItems;
+  renderGrid(list);
+}
+
+$('goHome').onclick = () => setTab('home');
+$('tabHome').onclick = () => setTab('home');
+$('tabMovies').onclick = () => setTab('movies');
+$('tabSeries').onclick = () => setTab('series');
+$('tabFavs').onclick = () => setTab('favs');
+$('tabFree').onclick = () => setTab('free');
+$('tabSearch').onclick = () => setTab('search');
+$('tabRequests').onclick = () => setTab('requests');
+
+$('sendRequestBtn').onclick = () => {
+  const type = $('reqType').value;
+  const title = $('reqTitle').value.trim();
+  const notes = $('reqNotes').value.trim();
+  if (!title) {
+    $('reqStatus').textContent = 'Escribe al menos el título o la sugerencia.';
+    $('reqTitle').focus();
+    return;
+  }
+  const who = userName || 'Usuario';
+  const subject = `Pedido RANO MAX (${type}): ${title}`;
+  const body = `Hola, soy ${who}.\n\nPedido en RANO MAX:\n• Tipo: ${type}\n• Título: ${title}${notes ? `\n• Notas: ${notes}` : ''}`;
+  const mailtoUrl = `mailto:${REQUEST_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = mailtoUrl;
+  $('reqStatus').textContent = 'Abriendo tu aplicación de correo…';
+  $('reqTitle').value = '';
+  $('reqNotes').value = '';
+};
+$('searchInput').oninput = filterSearch;
+
+/* ===== TV EN DIRECTO (DIAL + M3U + XTREAM + TIMEOUT + CACHÉ) ===== */
+function getCustomLists() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(CUSTOM_LISTS_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+function saveCustomLists(lists) {
+  localStorage.setItem(CUSTOM_LISTS_KEY, JSON.stringify(lists));
+}
+function setFreeActiveBtn(activeId) {
+  currentM3uId = activeId;
+  document.querySelectorAll('#freeTilesContainer .free-tile[data-list-id]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.listId === activeId);
+  });
+}
+
+function renderFreeTiles() {
+  const container = $('freeTilesContainer');
+  if (!container) return;
+  container.innerHTML = '';
+  const allLists = [...FIXED_M3U_LISTS, ...getCustomLists()];
+
+  allLists.forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'free-tile' + (item.id === currentM3uId ? ' active' : '');
+    btn.dataset.listId = item.id;
+    btn.innerHTML = `<span class="tile-ico">${item.icon || '📺'}</span><span class="tile-lbl">${item.label}</span>`;
+    if (!item.fixed) {
+      const del = document.createElement('span');
+      del.textContent = '✕';
+      del.title = 'Eliminar lista';
+      del.style.cssText = 'margin-left:4px;font-size:11px;opacity:.75;padding:0 3px';
+      del.onclick = e => {
+        e.stopPropagation();
+        saveCustomLists(getCustomLists().filter(x => x.id !== item.id));
+        if (currentM3uId === item.id) {
+          currentM3uId = FIXED_M3U_LISTS[0].id;
+          freeItems = [];
+          $('freeGrid').innerHTML = '';
+          $('freeStatus').textContent = 'Lista eliminada.';
+        }
+        renderFreeTiles();
+      };
+      btn.append(del);
+    }
+    btn.onclick = () => loadM3uList(item.url, item.id);
+    container.append(btn);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'free-tile';
+  addBtn.style.borderStyle = 'dashed';
+  addBtn.innerHTML = '<span class="tile-ico">➕</span><span class="tile-lbl">Añadir lista</span>';
+  addBtn.onclick = () => {
+    $('xtreamPanel').classList.add('hidden');
+    $('customM3uPanel').classList.toggle('hidden');
+    if (!$('customM3uPanel').classList.contains('hidden')) {
+      focusFirst('#customListName', $('customM3uPanel'));
+    }
+  };
+  container.append(addBtn);
+
+  const xtreamBtn = document.createElement('button');
+  xtreamBtn.type = 'button';
+  xtreamBtn.className = 'free-tile';
+  xtreamBtn.style.borderStyle = 'dashed';
+  xtreamBtn.innerHTML = '<span class="tile-ico">🔐</span><span class="tile-lbl">Añadir Xtream</span>';
+  xtreamBtn.onclick = () => {
+    $('customM3uPanel').classList.add('hidden');
+    $('xtreamPanel').classList.toggle('hidden');
+    if (!$('xtreamPanel').classList.contains('hidden')) {
+      focusFirst('#xtreamName', $('xtreamPanel'));
+    }
+  };
+  container.append(xtreamBtn);
+}
+
+$('cancelCustomListBtn').onclick = () => {
+  $('customM3uPanel').classList.add('hidden');
+  $('customListName').value = '';
+  $('customListUrl').value = '';
+};
+
+$('saveCustomListBtn').onclick = () => {
+  const label = $('customListName').value.trim();
+  const url = $('customListUrl').value.trim();
+  if (!label || !url) {
+    $('freeStatus').textContent = 'Introduce un nombre y un enlace M3U válido.';
+    return;
+  }
+  const newItem = { id: 'custom_' + Date.now(), icon: '📂', label, url, fixed: false };
+  const lists = getCustomLists();
+  lists.push(newItem);
+  saveCustomLists(lists);
+  $('customListName').value = '';
+  $('customListUrl').value = '';
+  $('customM3uPanel').classList.add('hidden');
+  renderFreeTiles();
+  loadM3uList(newItem.url, newItem.id);
+};
+
+$('cancelXtreamBtn').onclick = () => {
+  $('xtreamPanel').classList.add('hidden');
+  $('xtreamName').value = '';
+  $('xtreamServer').value = '';
+  $('xtreamUser').value = '';
+  $('xtreamPass').value = '';
+};
+
+$('saveXtreamBtn').onclick = () => {
+  const label = $('xtreamName').value.trim();
+  let server = $('xtreamServer').value.trim().replace(/\/+$/, '');
+  const user = $('xtreamUser').value.trim();
+  const pass = $('xtreamPass').value.trim();
+
+  if (!label || !server || !user || !pass) {
+    $('freeStatus').textContent = 'Rellena nombre, servidor, usuario y contraseña.';
+    return;
+  }
+  if (!/^https?:\/\//i.test(server)) {
+    server = 'http://' + server;
+  }
+
+  const m3uUrl = `${server}/get.php?username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}&type=m3u_plus&output=ts`;
+  const newItem = { id: 'xtream_' + Date.now(), icon: '🔐', label, url: m3uUrl, fixed: false };
+  const lists = getCustomLists();
+  lists.push(newItem);
+  saveCustomLists(lists);
+
+  $('xtreamName').value = '';
+  $('xtreamServer').value = '';
+  $('xtreamUser').value = '';
+  $('xtreamPass').value = '';
+  $('xtreamPanel').classList.add('hidden');
+  renderFreeTiles();
+  loadM3uList(newItem.url, newItem.id);
+};
+
+async function fetchWithTimeout(url, ms = 6000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchTextWithFallback(url) {
+  const attempts = [
+    url,
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://corsproxy.io/?' + encodeURIComponent(url)
+  ];
+  for (const target of attempts) {
+    try {
+      const r = await fetchWithTimeout(target, 6500);
+      if (r.ok) {
+        const t = await r.text();
+        if (t && t.includes('#EXTINF')) return t;
+      }
+    } catch (_) {}
+  }
+  throw new Error('No se pudo descargar la lista desde ningún servidor.');
+}
+
+function renderFreeGrid(list) {
+  const g = $('freeGrid');
+  g.innerHTML = '';
+  if (!list.length) {
+    g.innerHTML = '<p class="muted">No hay resultados con ese filtro.</p>';
+    return;
+  }
+  list.slice(0, 200).forEach((x, idx) => {
+    const card = document.createElement('div');
+    card.className = 'dial-card';
+    card.tabIndex = 0;
+
+    const img = document.createElement('img');
+    img.className = 'dial-logo';
+    img.loading = 'lazy';
+    img.alt = x.title;
+    img.src = x.poster || '';
+    img.onerror = () => { img.style.visibility = 'hidden'; };
+
+    const info = document.createElement('div');
+    info.className = 'dial-info';
+    info.innerHTML = `
+      <div class="dial-title">${idx + 1}. ${x.title}</div>
+      <div class="dial-meta">
+        <span class="live-badge">En directo</span>
+        <span>${x.group || 'TV'}</span>
+      </div>
+    `;
+
+    card.append(img, info);
+    const play = () => playExternalUrl(x.url, x.title);
+    card.onclick = play;
+    card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } };
+    g.append(card);
+  });
+}
+
+function playExternalUrl(url, title) {
+  if (!url) return;
+  if (window.RanoMaxBridge && typeof window.RanoMaxBridge.playWithVlc === 'function') {
+    window.RanoMaxBridge.playWithVlc(url, title || 'RANO MAX');
+    return;
+  }
+  currentPlayItem = null;
+  const v = $('player');
+  $('nowPlaying').textContent = title || 'Reproduciendo';
+  $('appView').classList.add('hidden');
+  document.body.style.overflow = 'hidden';
+  $('playerOverlay').classList.remove('hidden');
+  v.src = url;
+  v.play().catch(() => {});
+  showPlayerUi();
+}
+
+function parseM3U(text) {
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let current = null;
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF')) {
+      const nameMatch = line.split(',').slice(1).join(',').trim();
+      const logoMatch = line.match(/tvg-logo="([^"]+)"/i);
+      const groupMatch = line.match(/group-title="([^"]+)"/i);
+      current = {
+        title: nameMatch || 'Canal',
+        poster: logoMatch ? logoMatch[1] : '',
+        group: groupMatch ? groupMatch[1] : 'TV'
+      };
+    } else if (!line.startsWith('#') && current) {
+      current.url = line;
+      out.push(current);
+      current = null;
+    }
+  }
+  return out;
+}
+
+async function loadM3uList(url, activeBtnId = '') {
+  setFreeActiveBtn(activeBtnId);
+  $('freeStatus').textContent = 'Descargando canales actualizados…';
+  $('freeGrid').innerHTML = '';
+  try {
+    const text = await fetchTextWithFallback(url);
+    freeItems = parseM3U(text);
+    if (!freeItems.length) throw new Error('La lista se descargó pero no contenía canales válidos.');
+    try { localStorage.setItem(M3U_CACHE_KEY + '_' + activeBtnId, JSON.stringify(freeItems.slice(0, 200))); } catch (_) {}
+    $('freeStatus').textContent = `${freeItems.length} canales disponibles (mostrando los primeros 200; usa el buscador).`;
+    renderFreeGrid(freeItems);
+  } catch (e) {
+    try {
+      const cached = JSON.parse(localStorage.getItem(M3U_CACHE_KEY + '_' + activeBtnId) || '[]');
+      if (cached.length) {
+        freeItems = cached;
+        $('freeStatus').textContent = `Sin conexión nueva — mostrando ${cached.length} canales guardados en caché.`;
+        renderFreeGrid(freeItems);
+        return;
+      }
+    } catch (_) {}
+    $('freeStatus').textContent = 'Error al cargar lista: ' + e.message;
+  }
+}
+
+$('freeSearchInput').oninput = () => {
+  const q = $('freeSearchInput').value.trim().toLowerCase();
+  const filtered = q ? freeItems.filter(x => (x.title + ' ' + (x.group || '')).toLowerCase().includes(q)) : freeItems;
+  renderFreeGrid(filtered);
+};
+
+/* ===== FICHA DE PERSONA ===== */
+async function openPerson(p) {
+  $('personOverlay').classList.remove('hidden');
+  focusFirst('#closePerson', $('personOverlay'));
+  $('personName').textContent = p.Name || 'Persona';
+  $('personRole').textContent = p.Type === 'Director' ? 'Dirección' : (p.Role ? `Interpretó a ${p.Role}` : 'Reparto');
+  $('personAvatar').style.visibility = 'visible';
+  $('personAvatar').src = posterUrl(p.Id, 240);
+  $('personAvatar').onerror = () => { $('personAvatar').style.visibility = 'hidden'; };
+  $('personBio').classList.add('hidden');
+  $('filmographyTitle').textContent = 'Buscando en tu biblioteca…';
+  $('filmographyGrid').innerHTML = '';
+  $('tmdbTitle').textContent = 'Buscando filmografía completa…';
+  $('tmdbGrid').innerHTML = '';
+
+  try {
+    const [personInfo, filmRes] = await Promise.all([
+      api(`/Users/${encodeURIComponent(userId)}/Items/${encodeURIComponent(p.Id)}`).catch(() => null),
+      api(`/Users/${encodeURIComponent(userId)}/Items?Recursive=true&IncludeItemTypes=Movie,Series&PersonIds=${encodeURIComponent(p.Id)}&SortBy=ProductionYear,SortName&SortOrder=Descending&Fields=Overview,ProductionYear,RunTimeTicks,CommunityRating,OfficialRating,BackdropImageTags,UserData&Limit=200`)
+    ]);
+    if (personInfo && personInfo.Overview) {
+      $('personBio').textContent = personInfo.Overview;
+      $('personBio').classList.remove('hidden');
+    }
+    const items = (filmRes && filmRes.Items) ? filmRes.Items : [];
+    $('filmographyTitle').textContent = items.length ? `En tu biblioteca (${items.length})` : 'No hay otros títulos suyos en tu biblioteca';
+    items.forEach(item => $('filmographyGrid').append(makeCard(item, selected => { closePerson(); openDetail(selected); })));
+  } catch (e) {
+    $('filmographyTitle').textContent = 'No se pudo cargar tu biblioteca';
+  }
+}
+
+function closePerson() {
+  $('personOverlay').classList.add('hidden');
+  focusFirst('#detailPlay', $('detailOverlay'));
+}
+$('closePerson').onclick = closePerson;
+$('personOverlay').onclick = e => { if (e.target === $('personOverlay')) closePerson(); };
+
+/* ===== TEMPORADAS Y EPISODIOS ESTILO MOVISTAR ===== */
+async function cargarEpisodiosTemporada(seriesItem, seasonId, hasBackdrop) {
+  const listEl = $('epList');
+  listEl.innerHTML = '<p class="muted">Cargando episodios…</p>';
+  try {
+    const eps = await api(`/Shows/${encodeURIComponent(seriesItem.Id)}/Episodes?SeasonId=${encodeURIComponent(seasonId)}&UserId=${encodeURIComponent(userId)}&Fields=Overview,RunTimeTicks,UserData`);
+    const list = eps.Items || [];
+    listEl.innerHTML = '';
+
+    if (!list.length) {
+      listEl.innerHTML = '<p class="muted">No hay episodios en esta temporada.</p>';
+      return;
+    }
+
+    $('detailPlay').onclick = () => playItem(list[0], false);
+    $('detailPlay').textContent = '▶ Ver T' + (list[0].ParentIndexNumber || 1) + ' E' + (list[0].IndexNumber || 1);
+
+    list.forEach(ep => {
+      const row = document.createElement('div');
+      row.className = 'ep-card';
+      row.tabIndex = 0;
+
+      const img = document.createElement('img');
+      img.className = 'ep-thumb';
+      img.loading = 'lazy';
+      img.src = posterUrl(ep.Id, 320);
+      img.onerror = () => { img.src = hasBackdrop ? backdropUrl(seriesItem.Id, 320) : posterUrl(seriesItem.Id, 320); };
+
+      const info = document.createElement('div');
+      info.className = 'ep-info';
+      const title = document.createElement('div');
+      title.className = 'ep-title';
+      title.textContent = `${ep.ParentIndexNumber || 1}x${String(ep.IndexNumber || 1).padStart(2,'0')} · ${ep.Name}`;
+      const ov = document.createElement('div');
+      ov.className = 'ep-overview';
+      const epSec = getResumeSeconds(ep);
+      ov.textContent = epSec > 5 ? `⏱ Seguir en ${fmtExactTime(epSec)}` : (ep.Overview || fmtRuntime(ep.RunTimeTicks));
+
+      info.append(title, ov);
+      row.append(img, info);
+      row.onclick = () => playItem(ep, false);
+      row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playItem(ep, false); } };
+      listEl.append(row);
+    });
+  } catch (_) {
+    listEl.innerHTML = '<p class="muted">Error al cargar episodios.</p>';
+  }
+}
+
+/* ===== FICHA DE PELÍCULA / SERIE ===== */
+async function openDetail(x) {
+  $('appView').classList.add('hidden');
+  window.scrollTo(0, 0);
+  $('detailOverlay').scrollTop = 0;
+  $('detailOverlay').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  const hasBackdrop = x.BackdropImageTags && x.BackdropImageTags.length > 0;
+  $('detailHero').style.backgroundImage = `url("${hasBackdrop ? backdropUrl(x.Id, 1280) : posterUrl(x.Id, 800)}")`;
+  $('detailTitle').textContent = x.Name || '';
+  $('detailMeta').innerHTML = fmtMeta(x);
+  $('detailOverview').textContent = x.Overview || 'Sin sinopsis disponible.';
+  $('detailGenres').innerHTML = (x.Genres || []).map(g => `<span class="pill">${g}</span>`).join('');
+  $('directorSection').classList.add('hidden');
+  $('directorList').innerHTML = '';
+  $('castSection').classList.add('hidden');
+  $('castGrid').innerHTML = '';
+  $('episodesSection').classList.add('hidden');
+  $('season-tabs').innerHTML = '';
+  $('epList').innerHTML = '';
+
+  const resumeSec = getResumeSeconds(x);
+  $('detailPlay').textContent = x.Type === 'Series'
+    ? '▶ Ver episodios'
+    : (resumeSec > 5 ? `▶ Reanudar (${fmtExactTime(resumeSec)})` : '▶ Ver ahora');
+  $('detailPlay').onclick = () => x.Type === 'Series' ? $('episodesSection').scrollIntoView({ behavior: 'smooth' }) : playItem(x, false);
+
+  updateFavButton($('detailFav'), x.Id);
+  $('detailFav').onclick = () => {
+    toggleFav(x.Id);
+    updateFavButton($('detailFav'), x.Id);
+    renderRows();
+  };
+
+  focusFirst('#detailPlay', $('detailOverlay'));
+
+  try {
+    const full = await api(`/Users/${encodeURIComponent(userId)}/Items/${encodeURIComponent(x.Id)}`);
+    if (full.Overview) $('detailOverview').textContent = full.Overview;
+    if (full.Genres && full.Genres.length) $('detailGenres').innerHTML = full.Genres.map(g => `<span class="pill">${g}</span>`).join('');
+    const allPeople = full.People || [];
+    const directors = allPeople.filter(p => p.Type === 'Director');
+    const actors = allPeople.filter(p => p.Type === 'Actor');
+    if (directors.length) {
+      $('directorSection').classList.remove('hidden');
+      directors.forEach(d => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'person-chip';
+        chip.textContent = d.Name;
+        chip.onclick = () => openPerson(d);
+        $('directorList').append(chip);
+      });
+    }
+    if (actors.length) {
+      $('castSection').classList.remove('hidden');
+      $('castHeading').textContent = `Reparto completo (${actors.length})`;
+      actors.forEach(p => {
+        const c = document.createElement('div');
+        c.className = 'cast-card';
+        c.tabIndex = 0;
+        const img = document.createElement('img');
+        img.className = 'cast-photo';
+        img.loading = 'lazy';
+        img.alt = p.Name;
+        img.src = posterUrl(p.Id, 180);
+        img.onerror = () => { img.style.visibility = 'hidden'; };
+        c.append(img);
+        const n = document.createElement('div'); n.className = 'cast-name'; n.textContent = p.Name;
+        const r = document.createElement('div'); r.className = 'cast-role'; r.textContent = p.Role || '';
+        c.append(n, r);
+        c.onclick = () => openPerson(p);
+        $('castGrid').append(c);
+      });
+    }
+  } catch (_) {}
+
+  if (x.Type === 'Series') {
+    try {
+      const seasonsRes = await api(`/Shows/${encodeURIComponent(x.Id)}/Seasons?UserId=${encodeURIComponent(userId)}`);
+      const seasons = (seasonsRes.Items || []).sort((a, b) => (a.IndexNumber || 0) - (b.IndexNumber || 0));
+
+      if (seasons.length) {
+        $('episodesSection').classList.remove('hidden');
+        const tabsEl = $('season-tabs');
+        tabsEl.innerHTML = '';
+
+        seasons.forEach((season, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'season-tab' + (idx === 0 ? ' active' : '');
+          btn.tabIndex = 0;
+          btn.textContent = season.Name || `Temporada ${season.IndexNumber || idx + 1}`;
+          btn.onclick = () => {
+            tabsEl.querySelectorAll('.season-tab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            cargarEpisodiosTemporada(x, season.Id, hasBackdrop);
+          };
+          tabsEl.append(btn);
+        });
+
+        cargarEpisodiosTemporada(x, seasons[0].Id, hasBackdrop);
+      }
+    } catch (_) {}
+  }
+}
+
+function closeDetail() {
+  $('detailOverlay').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  document.body.style.overflow = '';
+  focusFirst('#heroPlay', $('appView'));
+}
+$('closeDetail').onclick = closeDetail;
+$('detailOverlay').onclick = e => { if (e.target === $('detailOverlay')) closeDetail(); };
+
+/* ===== REPRODUCTOR ===== */
+function showPlayerUi() {
+  const box = $('playerOverlay');
+  box.classList.remove('player-ui-hidden');
+  clearTimeout(playerUiTimer);
+  const v = $('player');
+  if (!v.paused) {
+    playerUiTimer = setTimeout(() => box.classList.add('player-ui-hidden'), 4000);
+  }
+}
+
+function playItem(x, compatMode = false, startAtSec = 0, audioIdx = '') {
+  if (!startAtSec) startAtSec = getResumeSeconds(x);
+  if (!audioIdx && window.RanoMaxBridge && typeof window.RanoMaxBridge.playWithVlc === 'function') {
+    const vlcUrl = compatMode
+      ? `${base}/Videos/${encodeURIComponent(x.Id)}/master.m3u8?api_key=${encodeURIComponent(token)}&VideoCodec=h264&AudioCodec=aac&TranscodingMaxAudioChannels=2`
+      : `${base}/Videos/${encodeURIComponent(x.Id)}/stream?static=true&api_key=${encodeURIComponent(token)}`;
+    const title = x.SeriesName ? `${x.SeriesName} · ${x.Name}` : x.Name;
+    if (window.RanoMaxBridge.playWithVlcResume) {
+      window.RanoMaxBridge.playWithVlcResume(vlcUrl, title, x.Id, Math.floor(startAtSec), base, token);
+    } else {
+      window.RanoMaxBridge.playWithVlc(vlcUrl, title);
+    }
+    return;
+  }
+  currentPlayItem = x;
+  useCompat = !!compatMode;
+  const v = $('player');
+  $('nowPlaying').textContent = x.SeriesName ? `${x.SeriesName} · ${x.Name}` : x.Name;
+  $('appView').classList.add('hidden');
+  $('detailOverlay').classList.add('hidden');
+  document.body.style.overflow = 'hidden';
+  $('playerOverlay').classList.remove('hidden');
+  v.src = `${base}/Videos/${encodeURIComponent(x.Id)}/stream?static=true&api_key=${encodeURIComponent(token)}`;
+  v.play().catch(() => {});
+  showPlayerUi();
+}
+
+const vid = $('player');
+vid.addEventListener('play', () => { $('playPauseBtn').textContent = '⏸ Pausa'; showPlayerUi(); });
+vid.addEventListener('pause', () => { $('playPauseBtn').textContent = '▶ Ver'; showPlayerUi(); });
+vid.addEventListener('timeupdate', () => {
+  $('timeCurrent').textContent = fmtExactTime(vid.currentTime);
+  if (isFinite(vid.duration) && vid.duration > 0) {
+    $('timeTotal').textContent = fmtExactTime(vid.duration);
+    $('seekBar').value = String((vid.currentTime / vid.duration) * 100);
+  }
+  if (currentPlayItem && isFinite(vid.currentTime) && vid.currentTime > 5) {
+    saveLocalProgress(currentPlayItem.Id, vid.currentTime, vid.duration);
+    if (Date.now() - lastProgressSent > 10000) {
+      lastProgressSent = Date.now();
+      reportPlaybackProgress(currentPlayItem.Id, vid.currentTime, vid.paused, false);
+    }
+  }
+});
+$('playPauseBtn').onclick = () => vid.paused ? vid.play().catch(() => {}) : vid.pause();
+$('rewBtn').onclick = () => { vid.currentTime = Math.max(0, (vid.currentTime || 0) - 10); };
+$('fwdBtn').onclick = () => { vid.currentTime = (vid.currentTime || 0) + 10; };
+$('muteBtn').onclick = () => { vid.muted = !vid.muted; $('muteBtn').textContent = vid.muted ? '🔇' : '🔊'; };
+$('seekBar').oninput = e => { if (isFinite(vid.duration) && vid.duration > 0) vid.currentTime = (parseFloat(e.target.value) / 100) * vid.duration; };
+$('closePlayer').onclick = closePlayer;
+
+function closePlayer() {
+  clearTimeout(playerUiTimer);
+  if (currentPlayItem && isFinite(vid.currentTime) && vid.currentTime > 5) {
+    saveLocalProgress(currentPlayItem.Id, vid.currentTime, vid.duration);
+    reportPlaybackProgress(currentPlayItem.Id, vid.currentTime, true, true);
+  }
+  vid.pause();
+  vid.removeAttribute('src');
+  vid.load();
+  $('playerOverlay').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  document.body.style.overflow = '';
+  if (token && userId) loadLibrary();
+}
+
+$('logout').onclick = () => {
+  closePlayer(); closePerson(); closeDetail();
+  forceRelogin('Sesión cerrada.');
+};
+
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+  if (saved && saved.base && saved.token && saved.userId) {
+    base = cleanBase(saved.base);
+    token = saved.token;
+    userId = saved.userId;
+    userName = saved.userName || 'Usuario';
+    $('server').value = base;
+    enterApp();
+  } else {
+    focusFirst('#username', $('loginView'));
+  }
+} catch (_) {
+  focusFirst('#username', $('loginView'));
+}
 </script>
 </body>
-        </html>
-          
+</html>
