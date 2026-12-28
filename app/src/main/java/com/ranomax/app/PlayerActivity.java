@@ -166,6 +166,7 @@ public class PlayerActivity extends AppCompatActivity {
         hideSystemUI();
 
         streamUrl = getIntent().getStringExtra("url");
+        Toast.makeText(this, "URL: " + streamUrl, Toast.LENGTH_LONG).show();
         String t = getIntent().getStringExtra("title");
         if (t != null && !t.trim().isEmpty()) videoTitle = t;
         itemId = getIntent().getStringExtra("itemId");
