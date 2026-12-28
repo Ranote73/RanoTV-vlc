@@ -99,7 +99,7 @@ public class SearchActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Búsqueda automática si se abre desde otra pantalla (TMDB o Jellyfin) con "query"
+        // Búsqueda automática si se abre desde un .strm u otra pantalla con "query"
         String autoQuery = getIntent().getStringExtra("query");
         if (autoQuery != null && !autoQuery.trim().isEmpty()) {
             searchInput.setText(autoQuery);
