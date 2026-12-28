@@ -98,6 +98,13 @@ public class SearchActivity extends AppCompatActivity {
             intent.putExtra("title", selected.title);
             startActivity(intent);
         });
+
+        // Búsqueda automática si se abre desde otra pantalla (TMDB o Jellyfin) con "query"
+        String autoQuery = getIntent().getStringExtra("query");
+        if (autoQuery != null && !autoQuery.trim().isEmpty()) {
+            searchInput.setText(autoQuery);
+            searchButton.performClick();
+        }
     }
 
     @Override
