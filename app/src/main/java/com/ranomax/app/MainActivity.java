@@ -11,9 +11,6 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -96,41 +93,54 @@ public class MainActivity extends AppCompatActivity {
         if (serverBase == null || serverBase.isEmpty() || apiToken == null || apiToken.isEmpty() || itemId == null || itemId.isEmpty()) {
             return null;
         }
-        HttpURLConnection conn = null;
-        try {
-            String base = serverBase.replaceAll("/+$", "");
-            String endpoint = base + "/Items/" + itemId + "/PlaybackInfo";
-            conn = (HttpURLConnection) new URL(endpoint).openConnection();
-            conn.setRequestMethod("GET");
-            conn.setRequestProperty("X-Emby-Token", apiToken);
-            conn.setConnectTimeout(4000);
-            conn.setReadTimeout(4000);
+        String base = serverBase.replaceAll("/+$", "");
+        String[] endpoints = new String[] {
+                base + "/Items/" + itemId + "/PlaybackInfo",
+                base + "/Items/" + itemId
+        };
+        String[] methods = new String[] { "POST", "GET" };
 
-            int code = conn.getResponseCode();
-            if (code >= 200 && code < 300) {
-                try (BufferedReader reader = new BufferedReader(
-                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        sb.append(line);
-                    }
-                    JSONObject root = new JSONObject(sb.toString());
-                    JSONArray sources = root.optJSONArray("MediaSources");
-                    if (sources != null && sources.length() > 0) {
-                        JSONObject first = sources.optJSONObject(0);
-                        if (first != null) {
-                            String path = first.optString("Path", "");
-                            if (path.startsWith("ranomax://search/")) {
-                                return path.replace("ranomax://search/", "").trim();
+        for (int i = 0; i < endpoints.length; i++) {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(endpoints[i]).openConnection();
+                conn.setRequestMethod(methods[i]);
+                conn.setRequestProperty("X-Emby-Token", apiToken);
+                conn.setRequestProperty("Accept", "application/json");
+                conn.setConnectTimeout(4000);
+                conn.setReadTimeout(4000);
+                if ("POST".equals(methods[i])) {
+                    conn.setRequestProperty("Content-Type", "application/json");
+                    conn.setDoOutput(true);
+                    conn.getOutputStream().write("{}".getBytes(StandardCharsets.UTF_8));
+                }
+
+                int code = conn.getResponseCode();
+                if (code >= 200 && code < 300) {
+                    try (BufferedReader reader = new BufferedReader(
+                            new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                        StringBuilder sb = new StringBuilder();
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            sb.append(line);
+                        }
+                        String raw = sb.toString();
+                        int idx = raw.indexOf("ranomax://search/");
+                        if (idx >= 0) {
+                            String after = raw.substring(idx + "ranomax://search/".length());
+                            int endQuote = after.indexOf('"');
+                            if (endQuote > 0) after = after.substring(0, endQuote);
+                            after = Uri.decode(after).replace("\\/", "/").trim();
+                            if (!after.isEmpty()) {
+                                return after;
                             }
                         }
                     }
                 }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
             }
-        } catch (Exception ignored) {
-        } finally {
-            if (conn != null) conn.disconnect();
         }
         return null;
     }
