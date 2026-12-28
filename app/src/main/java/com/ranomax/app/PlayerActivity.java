@@ -166,7 +166,6 @@ public class PlayerActivity extends AppCompatActivity {
         hideSystemUI();
 
         streamUrl = getIntent().getStringExtra("url");
-        Toast.makeText(this, "URL: " + streamUrl, Toast.LENGTH_LONG).show();
         String t = getIntent().getStringExtra("title");
         if (t != null && !t.trim().isEmpty()) videoTitle = t;
         itemId = getIntent().getStringExtra("itemId");
@@ -431,7 +430,15 @@ public class PlayerActivity extends AppCompatActivity {
 
         mediaPlayer.setEventListener(event -> {
             if (event.type == MediaPlayer.Event.EncounteredError) {
-                runOnUiThread(() -> Toast.makeText(this, "Error al reproducir el vídeo", Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    String cleanQuery = videoTitle.replace("·", " ").replaceAll("(?i)episodio\\s*\\d+", "").trim();
+                    if (cleanQuery.isEmpty()) cleanQuery = videoTitle;
+                    Toast.makeText(this, "Buscando en servidores externos: " + cleanQuery, Toast.LENGTH_SHORT).show();
+                    Intent searchIntent = new Intent(PlayerActivity.this, SearchActivity.class);
+                    searchIntent.putExtra("query", cleanQuery);
+                    startActivity(searchIntent);
+                    finish();
+                });
             }
         });
 
