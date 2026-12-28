@@ -11,6 +11,15 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+
 public class MainActivity extends AppCompatActivity {
     private static final int REQ_PLAY_VIDEO = 1001;
     private WebView webView;
@@ -30,6 +39,14 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
+
+                // Permite abrir el buscador desde cualquier enlace ranomax://search/ en index.html
+                if (url.startsWith("ranomax://search/")) {
+                    String query = url.replace("ranomax://search/", "").trim();
+                    openSearchActivity(query);
+                    return true;
+                }
+
                 if (url.startsWith("whatsapp://") || url.startsWith("intent://") || url.startsWith("mailto:") || url.startsWith("tel:")) {
                     try {
                         Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
@@ -46,6 +63,76 @@ public class MainActivity extends AppCompatActivity {
         webView.addJavascriptInterface(new RanoMaxBridge(), "RanoMaxBridge");
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
+    }
+
+    private void openSearchActivity(String query) {
+        runOnUiThread(() -> {
+            Intent searchIntent = new Intent(MainActivity.this, SearchActivity.class);
+            if (query != null && !query.trim().isEmpty()) {
+                searchIntent.putExtra("query", query.trim());
+            }
+            startActivity(searchIntent);
+        });
+    }
+
+    private void openPlayerActivity(String videoUrl, String title, String itemId, long startSec, String serverBase, String apiToken, boolean forResult) {
+        runOnUiThread(() -> {
+            Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
+            intent.putExtra("url", videoUrl);
+            intent.putExtra("title", title != null ? title : "RANO MAX");
+            if (forResult) {
+                intent.putExtra("itemId", itemId);
+                intent.putExtra("startSec", startSec);
+                intent.putExtra("serverBase", serverBase);
+                intent.putExtra("apiToken", apiToken);
+                startActivityForResult(intent, REQ_PLAY_VIDEO);
+            } else {
+                startActivity(intent);
+            }
+        });
+    }
+
+    private String checkIfJellyfinItemIsSearchStrm(String serverBase, String apiToken, String itemId) {
+        if (serverBase == null || serverBase.isEmpty() || apiToken == null || apiToken.isEmpty() || itemId == null || itemId.isEmpty()) {
+            return null;
+        }
+        HttpURLConnection conn = null;
+        try {
+            String base = serverBase.replaceAll("/+$", "");
+            String endpoint = base + "/Items/" + itemId + "/PlaybackInfo";
+            conn = (HttpURLConnection) new URL(endpoint).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("X-Emby-Token", apiToken);
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(4000);
+
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line);
+                    }
+                    JSONObject root = new JSONObject(sb.toString());
+                    JSONArray sources = root.optJSONArray("MediaSources");
+                    if (sources != null && sources.length() > 0) {
+                        JSONObject first = sources.optJSONObject(0);
+                        if (first != null) {
+                            String path = first.optString("Path", "");
+                            if (path.startsWith("ranomax://search/")) {
+                                return path.replace("ranomax://search/", "").trim();
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return null;
     }
 
     @Override
@@ -66,22 +153,34 @@ public class MainActivity extends AppCompatActivity {
     public class RanoMaxBridge {
         @JavascriptInterface
         public void playWithVlc(String videoUrl, String title) {
-            Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
-            intent.putExtra("url", videoUrl);
-            intent.putExtra("title", title != null ? title : "RANO MAX");
-            startActivity(intent);
+            if (videoUrl != null && videoUrl.startsWith("ranomax://search/")) {
+                openSearchActivity(videoUrl.replace("ranomax://search/", ""));
+                return;
+            }
+            openPlayerActivity(videoUrl, title, null, 0L, null, null, false);
         }
 
         @JavascriptInterface
         public void playWithVlcResume(String videoUrl, String title, String itemId, long startSec, String serverBase, String apiToken) {
-            Intent intent = new Intent(MainActivity.this, PlayerActivity.class);
-            intent.putExtra("url", videoUrl);
-            intent.putExtra("title", title != null ? title : "RANO MAX");
-            intent.putExtra("itemId", itemId);
-            intent.putExtra("startSec", startSec);
-            intent.putExtra("serverBase", serverBase);
-            intent.putExtra("apiToken", apiToken);
-            startActivityForResult(intent, REQ_PLAY_VIDEO);
+            if (videoUrl != null && videoUrl.startsWith("ranomax://search/")) {
+                openSearchActivity(videoUrl.replace("ranomax://search/", ""));
+                return;
+            }
+
+            // Si es un ítem de Jellyfin, comprobamos en segundo plano si es un .strm de búsqueda
+            new Thread(() -> {
+                String searchQuery = checkIfJellyfinItemIsSearchStrm(serverBase, apiToken, itemId);
+                if (searchQuery != null && !searchQuery.isEmpty()) {
+                    openSearchActivity(searchQuery);
+                } else {
+                    openPlayerActivity(videoUrl, title, itemId, startSec, serverBase, apiToken, true);
+                }
+            }).start();
+        }
+
+        @JavascriptInterface
+        public void openSearch(String query) {
+            openSearchActivity(query);
         }
 
         @JavascriptInterface
