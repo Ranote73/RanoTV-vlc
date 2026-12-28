@@ -1,5 +1,6 @@
 package com.ranomax.app;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.util.Log;
@@ -28,20 +29,21 @@ public class SearchActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // --- Interfaz simple creada en código (sin XML) ---
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setPadding(32, 32, 32, 32);
-        layout.setBackgroundColor(Color.parseColor("#121212"));
+        layout.setBackgroundColor(Color.parseColor("#060B19"));
 
         EditText searchInput = new EditText(this);
         searchInput.setHint("Buscar película o canal...");
-        searchInput.setHintTextColor(Color.GRAY);
+        searchInput.setHintTextColor(Color.parseColor("#88AACC"));
         searchInput.setTextColor(Color.WHITE);
         searchInput.setSingleLine(true);
 
         Button searchButton = new Button(this);
         searchButton.setText("Buscar en todos los servidores");
+        searchButton.setBackgroundColor(Color.parseColor("#00A9E0"));
+        searchButton.setTextColor(Color.parseColor("#04101E"));
 
         ListView resultsList = new ListView(this);
         adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, displayTitles);
@@ -52,7 +54,6 @@ public class SearchActivity extends AppCompatActivity {
         layout.addView(resultsList);
         setContentView(layout);
 
-        // --- 1. Inicializar UnifiedSearch y añadir proveedores ---
         unifiedSearch = new UnifiedSearch();
         unifiedSearch.addProvider(new UnifiedSearch.ArchiveOrgProvider("Internet Archive"));
         unifiedSearch.addProvider(new UnifiedSearch.M3uProvider(
@@ -60,7 +61,6 @@ public class SearchActivity extends AppCompatActivity {
                 "https://iptv-org.github.io/iptv/languages/spa.m3u"
         ));
 
-        // --- 2. Lanzar la búsqueda al pulsar el botón ---
         searchButton.setOnClickListener(v -> {
             String query = searchInput.getText().toString().trim();
             if (query.isEmpty()) {
@@ -90,16 +90,13 @@ public class SearchActivity extends AppCompatActivity {
             });
         });
 
-        // --- 3. Qué hacer al pulsar en un resultado ---
+        // Al pulsar en un resultado, abre tu PlayerActivity directamente
         resultsList.setOnItemClickListener((parent, view, position, id) -> {
             UnifiedSearch.StreamSource selected = allResults.get(position);
-            Toast.makeText(this, "Abriendo: " + selected.title, Toast.LENGTH_SHORT).show();
-            Log.d("RANOMAX", "URL elegida: " + selected.url);
-
-            // Aquí conectas selected.url con tu reproductor libVLC:
-            // Media media = new Media(libVLC, Uri.parse(selected.url));
-            // mediaPlayer.setMedia(media);
-            // mediaPlayer.play();
+            Intent intent = new Intent(SearchActivity.this, PlayerActivity.class);
+            intent.putExtra("url", selected.url);
+            intent.putExtra("title", selected.title);
+            startActivity(intent);
         });
     }
 
