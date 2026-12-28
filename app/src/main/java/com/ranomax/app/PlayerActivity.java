@@ -179,6 +179,16 @@ public class PlayerActivity extends AppCompatActivity {
             return;
         }
 
+        // Si el enlace viene de un .strm de búsqueda (ranomax://search/...), abrimos SearchActivity
+        if (streamUrl.startsWith("ranomax://search/")) {
+            String query = streamUrl.replace("ranomax://search/", "").trim();
+            Intent searchIntent = new Intent(this, SearchActivity.class);
+            searchIntent.putExtra("query", query);
+            startActivity(searchIntent);
+            finish();
+            return;
+        }
+
         audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
 
