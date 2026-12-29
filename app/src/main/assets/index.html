@@ -150,6 +150,17 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
 .nav-links button:hover,.nav-links button:focus,.nav-links button:focus-visible{
   color:#fff;background:rgba(255,255,255,.14);border-color:var(--accent);transform:scale(1.05);
 }
+.nav-links .nav-iptv-btn{
+  background:var(--accent);
+  color:#04101e;
+  font-weight:900;
+  border-color:transparent;
+}
+.nav-links .nav-iptv-btn:hover,.nav-links .nav-iptv-btn:focus,.nav-links .nav-iptv-btn:focus-visible{
+  background:var(--accent-hover);
+  color:#04101e;
+  border-color:#fff;
+}
 .icon-btn{
   background:rgba(255,255,255,.10);border:2px solid rgba(255,255,255,.18);
   color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;
@@ -420,6 +431,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
         <button id="tabFree" type="button">TV en directo</button>
         <button id="tabSearch" type="button">Buscar</button>
         <button id="tabRequests" type="button">Pedidos</button>
+        <button id="tabMyIptv" class="nav-iptv-btn" type="button">📺 Mi IPTV</button>
       </nav>
     </div>
   </header>
@@ -1213,6 +1225,7 @@ $('tabFavs').onclick = () => setTab('favs');
 $('tabFree').onclick = () => setTab('free');
 $('tabSearch').onclick = () => setTab('search');
 $('tabRequests').onclick = () => setTab('requests');
+$('tabMyIptv').onclick = () => { window.location.href = 'ranomax://search/'; };
 
 $('sendRequestBtn').onclick = () => {
   const type = $('reqType').value;
@@ -1255,6 +1268,16 @@ function renderFreeTiles() {
   const container = $('freeTilesContainer');
   if (!container) return;
   container.innerHTML = '';
+
+  // Botón nativo directo a Mi IPTV (evita bloqueo CORS del WebView)
+  const nativeIptvBtn = document.createElement('button');
+  nativeIptvBtn.type = 'button';
+  nativeIptvBtn.className = 'free-tile';
+  nativeIptvBtn.style.cssText = 'background:#00a9e0;color:#04101e;border-color:#fff;font-weight:900;';
+  nativeIptvBtn.innerHTML = '<span class="tile-ico">📺</span><span class="tile-lbl">Mi IPTV (Catálogo y Buscador)</span>';
+  nativeIptvBtn.onclick = () => { window.location.href = 'ranomax://search/'; };
+  container.append(nativeIptvBtn);
+
   const allLists = [...FIXED_M3U_LISTS, ...getCustomLists()];
 
   allLists.forEach(item => {
