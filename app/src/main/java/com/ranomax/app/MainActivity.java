@@ -89,6 +89,52 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private String httpGetNative(String urlStr, int connectTimeout, int readTimeout) {
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("User-Agent", "IPTVSmartersPro/3.1.5 (Android)");
+            conn.setRequestProperty("Accept", "*/*");
+            conn.setConnectTimeout(connectTimeout);
+            conn.setReadTimeout(readTimeout);
+
+            int code = conn.getResponseCode();
+            if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_SEE_OTHER) {
+                String newUrl = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (newUrl != null && !newUrl.isEmpty()) {
+                    conn = (HttpURLConnection) new URL(newUrl).openConnection();
+                    conn.setRequestProperty("User-Agent", "IPTVSmartersPro/3.1.5 (Android)");
+                    conn.setRequestProperty("Accept", "*/*");
+                    conn.setConnectTimeout(connectTimeout);
+                    conn.setReadTimeout(readTimeout);
+                    code = conn.getResponseCode();
+                }
+            }
+
+            if (code >= 200 && code < 300) {
+                try (BufferedReader reader = new BufferedReader(
+                        new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        sb.append(line).append("\n");
+                    }
+                    return sb.toString();
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return "";
+    }
+
     private String checkIfJellyfinItemIsSearchStrm(String serverBase, String apiToken, String itemId) {
         if (serverBase == null || serverBase.isEmpty() || apiToken == null || apiToken.isEmpty() || itemId == null || itemId.isEmpty()) {
             return null;
@@ -177,7 +223,6 @@ public class MainActivity extends AppCompatActivity {
                 return;
             }
 
-            // Si es un ítem de Jellyfin, comprobamos en segundo plano si es un .strm de búsqueda
             new Thread(() -> {
                 String searchQuery = checkIfJellyfinItemIsSearchStrm(serverBase, apiToken, itemId);
                 if (searchQuery != null && !searchQuery.isEmpty()) {
@@ -186,6 +231,12 @@ public class MainActivity extends AppCompatActivity {
                     openPlayerActivity(videoUrl, title, itemId, startSec, serverBase, apiToken, true);
                 }
             }).start();
+        }
+
+        @JavascriptInterface
+        public String fetchUrl(String urlStr) {
+            // Descarga nativa sin CORS ni bloqueo HTTP para Xtream API, EPG y listas M3U
+            return httpGetNative(urlStr, 10000, 25000);
         }
 
         @JavascriptInterface
