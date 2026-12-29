@@ -64,8 +64,8 @@ public class UnifiedSearch {
 
         for (Future<?> f : futures) {
             try {
-                // Espera máximo 8 segundos por proveedor para no bloquear la app
-                f.get(8, TimeUnit.SECONDS);
+                // Espera máximo 25 segundos por proveedor para listas IPTV grandes
+                f.get(25, TimeUnit.SECONDS);
             } catch (Exception ignored) {
                 f.cancel(true);
             }
@@ -77,13 +77,33 @@ public class UnifiedSearch {
     private static String httpGet(String urlStr, int connectTimeout, int readTimeout) {
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            URL url = new URL(urlStr);
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(true);
             conn.setRequestMethod("GET");
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            conn.setRequestProperty("Accept", "application/json, text/plain, */*");
+            conn.setRequestProperty("User-Agent", "IPTVSmartersPro/3.1.5 (Android)");
+            conn.setRequestProperty("Accept", "*/*");
             conn.setConnectTimeout(connectTimeout);
             conn.setReadTimeout(readTimeout);
-            if (conn.getResponseCode() >= 200 && conn.getResponseCode() < 300) {
+
+            int code = conn.getResponseCode();
+            // Manejo manual de redirección (http -> https o cambio de puerto)
+            if (code == HttpURLConnection.HTTP_MOVED_TEMP
+                    || code == HttpURLConnection.HTTP_MOVED_PERM
+                    || code == HttpURLConnection.HTTP_SEE_OTHER) {
+                String newUrl = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (newUrl != null && !newUrl.isEmpty()) {
+                    conn = (HttpURLConnection) new URL(newUrl).openConnection();
+                    conn.setRequestProperty("User-Agent", "IPTVSmartersPro/3.1.5 (Android)");
+                    conn.setRequestProperty("Accept", "*/*");
+                    conn.setConnectTimeout(connectTimeout);
+                    conn.setReadTimeout(readTimeout);
+                    code = conn.getResponseCode();
+                }
+            }
+
+            if (code >= 200 && code < 300) {
                 try (BufferedReader reader = new BufferedReader(
                         new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                     StringBuilder sb = new StringBuilder();
@@ -230,7 +250,7 @@ public class UnifiedSearch {
         @Override
         public List<StreamSource> search(String query) throws Exception {
             List<StreamSource> results = new ArrayList<>();
-            String content = httpGet(m3uUrl, 5000, 10000);
+            String content = httpGet(m3uUrl, 10000, 25000);
             if (content == null || content.isEmpty()) return results;
 
             String q = query.toLowerCase().trim();
