@@ -28,10 +28,14 @@ public class SearchActivity extends AppCompatActivity {
     private static final int COLOR_CARD = 0xFF10192D;
     private static final int COLOR_ACCENT = 0xFF00A9E0;
 
+    private static final String IPTV_URL =
+            "http://ajfxwes.top:8080/get.php?username=kang&password=71267133&type=m3u_plus&output=m3u8";
+
     private EditText searchInput;
     private TextView statusText;
     private ListView resultsList;
     private UnifiedSearch unifiedSearch;
+    private UnifiedSearch.M3uProvider iptvProvider;
     private final List<UnifiedSearch.StreamSource> allResults = new ArrayList<>();
     private final List<String> displayTitles = new ArrayList<>();
     private ArrayAdapter<String> adapter;
@@ -48,19 +52,19 @@ public class SearchActivity extends AppCompatActivity {
 
         unifiedSearch = new UnifiedSearch();
 
-        // 1. Mi IPTV (lista M3U Plus con canales, películas y series)
-        unifiedSearch.addProvider(new UnifiedSearch.M3uProvider(
-                "Mi IPTV",
-                "http://ajfxwes.top:8080/get.php?username=kang&password=71267133&type=m3u_plus&output=m3u8"
-        ));
+        // Proveedor directo de Mi IPTV (para ver el catálogo completo o filtrar)
+        iptvProvider = new UnifiedSearch.M3uProvider("Mi IPTV", IPTV_URL);
 
-        // 2. RTVE Play (catálogo gratuito de TVE)
+        // 1. Mi IPTV
+        unifiedSearch.addProvider(iptvProvider);
+
+        // 2. RTVE Play
         unifiedSearch.addProvider(new UnifiedSearch.RtvePlayProvider("RTVE Play"));
 
-        // 3. Internet Archive (cine clásico y dominio público)
+        // 3. Internet Archive
         unifiedSearch.addProvider(new UnifiedSearch.ArchiveOrgProvider("Internet Archive"));
 
-        // 4. Canales TDT España en directo
+        // 4. Canales TDT España
         unifiedSearch.addProvider(new UnifiedSearch.M3uProvider(
                 "Canales España",
                 "https://iptv-org.github.io/iptv/languages/spa.m3u"
@@ -72,7 +76,7 @@ public class SearchActivity extends AppCompatActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
         TextView header = new TextView(this);
-        header.setText("RANO MAX · Buscador Multi-Servidor");
+        header.setText("RANO MAX · Catálogo IPTV y Buscador");
         header.setTextColor(COLOR_ACCENT);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         header.setTypeface(null, Typeface.BOLD);
@@ -94,24 +98,45 @@ public class SearchActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        rowParams.topMargin = dp(10);
+
         Button searchBtn = new Button(this);
-        searchBtn.setText("Buscar en todos los servidores");
+        searchBtn.setText("Buscar");
         searchBtn.setTextColor(0xFF04101E);
         searchBtn.setTypeface(null, Typeface.BOLD);
         GradientDrawable btnBg = new GradientDrawable();
         btnBg.setColor(COLOR_ACCENT);
         btnBg.setCornerRadius(dp(10));
         searchBtn.setBackground(btnBg);
-        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
-        btnParams.topMargin = dp(10);
         searchBtn.setOnClickListener(v -> runSearch(searchInput.getText().toString()));
-        root.addView(searchBtn, btnParams);
+        LinearLayout.LayoutParams leftBtn = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        leftBtn.rightMargin = dp(6);
+        btnRow.addView(searchBtn, leftBtn);
+
+        Button iptvBtn = new Button(this);
+        iptvBtn.setText("Ver Mi IPTV");
+        iptvBtn.setTextColor(Color.WHITE);
+        iptvBtn.setTypeface(null, Typeface.BOLD);
+        GradientDrawable iptvBg = new GradientDrawable();
+        iptvBg.setColor(COLOR_CARD);
+        iptvBg.setStroke(dp(1), COLOR_ACCENT);
+        iptvBg.setCornerRadius(dp(10));
+        iptvBtn.setBackground(iptvBg);
+        iptvBtn.setOnClickListener(v -> loadIptvCatalog());
+        LinearLayout.LayoutParams rightBtn = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        rightBtn.leftMargin = dp(6);
+        btnRow.addView(iptvBtn, rightBtn);
+
+        root.addView(btnRow, rowParams);
 
         statusText = new TextView(this);
-        statusText.setText("Listo para buscar.");
+        statusText.setText("Listo para buscar o cargar Mi IPTV.");
         statusText.setTextColor(0xCCFFFFFF);
         statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         statusText.setGravity(Gravity.START);
@@ -161,13 +186,48 @@ public class SearchActivity extends AppCompatActivity {
         if (initialQuery != null && !initialQuery.trim().isEmpty()) {
             searchInput.setText(initialQuery.trim());
             runSearch(initialQuery.trim());
+        } else {
+            // Si entras sin término de búsqueda, carga directamente el catálogo de Mi IPTV
+            loadIptvCatalog();
         }
+    }
+
+    private void loadIptvCatalog() {
+        statusText.setText("Cargando catálogo de Mi IPTV (puede tardar 10-20s)...");
+        allResults.clear();
+        displayTitles.clear();
+        adapter.notifyDataSetChanged();
+
+        new Thread(() -> {
+            List<UnifiedSearch.StreamSource> found = new ArrayList<>();
+            try {
+                // Con cadena vacía ("") M3uProvider devuelve toda la lista
+                found = iptvProvider.search("");
+            } catch (Exception ignored) {
+            }
+
+            List<UnifiedSearch.StreamSource> finalFound = found;
+            runOnUiThread(() -> {
+                allResults.clear();
+                displayTitles.clear();
+                allResults.addAll(finalFound);
+                for (UnifiedSearch.StreamSource s : finalFound) {
+                    displayTitles.add(s.title);
+                }
+                adapter.notifyDataSetChanged();
+                if (finalFound.isEmpty()) {
+                    statusText.setText("No se pudo cargar Mi IPTV. Revisa tu conexión o el servidor.");
+                } else {
+                    statusText.setText("Cargados " + finalFound.size() + " elementos de Mi IPTV.");
+                }
+            });
+        }).start();
     }
 
     private void runSearch(String query) {
         String q = query != null ? query.trim() : "";
         if (q.isEmpty()) {
-            Toast.makeText(this, "Escribe algo para buscar", Toast.LENGTH_SHORT).show();
+            loadIptvCatalog();
             return;
         }
         statusText.setText("Buscando \"" + q + "\" en todos los servidores...");
