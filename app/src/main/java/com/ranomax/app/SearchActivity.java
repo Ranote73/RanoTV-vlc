@@ -1,6 +1,7 @@
 package com.ranomax.app;
 
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -16,7 +17,11 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +35,9 @@ public class SearchActivity extends AppCompatActivity {
     private static final String IPTV_URL =
             "http://ajfxwes.top:8080/get.php?username=kang&password=71267133&type=m3u_plus&output=m3u8";
 
+    private static final String PREFS_NAME = "RanoMaxIptvFavs";
+    private static final String KEY_FAVS = "favorites_json";
+
     private EditText searchInput;
     private TextView statusText;
     private ListView resultsList;
@@ -37,12 +45,13 @@ public class SearchActivity extends AppCompatActivity {
     private UnifiedSearch.M3uProvider iptvProvider;
 
     private final List<UnifiedSearch.StreamSource> fullIptvList = new ArrayList<>();
+    private final List<UnifiedSearch.StreamSource> favoriteList = new ArrayList<>();
     private final List<UnifiedSearch.StreamSource> visibleResults = new ArrayList<>();
     private final List<String> displayTitles = new ArrayList<>();
     private ArrayAdapter<String> adapter;
 
-    private String currentFilter = "ALL"; // ALL, TV, MOVIES, SERIES
-    private Button tabTv, tabMovies, tabSeries, tabAll;
+    private String currentFilter = "ALL"; // ALL, FAVS, TV, MOVIES, SERIES
+    private Button tabAll, tabFavs, tabTv, tabMovies, tabSeries;
 
     private int dp(int value) {
         return (int) TypedValue.applyDimension(
@@ -53,6 +62,8 @@ public class SearchActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        loadFavorites();
 
         unifiedSearch = new UnifiedSearch();
         iptvProvider = new UnifiedSearch.M3uProvider("Mi IPTV", IPTV_URL);
@@ -71,12 +82,19 @@ public class SearchActivity extends AppCompatActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
         TextView header = new TextView(this);
-        header.setText("RANO MAX · IPTV y Buscador");
+        header.setText("RANO MAX · IPTV y Favoritos");
         header.setTextColor(COLOR_ACCENT);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         header.setTypeface(null, Typeface.BOLD);
-        header.setPadding(0, 0, 0, dp(10));
+        header.setPadding(0, 0, 0, dp(4));
         root.addView(header);
+
+        TextView hint = new TextView(this);
+        hint.setText("Mantén pulsado un canal para añadirlo o quitarlo de ⭐ Favoritos");
+        hint.setTextColor(0x99FFFFFF);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hint.setPadding(0, 0, 0, dp(8));
+        root.addView(hint);
 
         searchInput = new EditText(this);
         searchInput.setHint("Filtrar o buscar película, serie o canal...");
@@ -93,7 +111,7 @@ public class SearchActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        // Barra de pestañas: Todo | TV | Películas | Series
+        // Barra de pestañas: ⭐ Favs | Todo | 📡 TV | 🎬 Cine | 📺 Series
         LinearLayout tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(
@@ -102,16 +120,19 @@ public class SearchActivity extends AppCompatActivity {
         );
         tabsParams.topMargin = dp(10);
 
+        tabFavs = makeTabButton("⭐ Favs");
         tabAll = makeTabButton("Todo");
         tabTv = makeTabButton("📡 TV");
         tabMovies = makeTabButton("🎬 Cine");
         tabSeries = makeTabButton("📺 Series");
 
+        tabFavs.setOnClickListener(v -> applyFilter("FAVS"));
         tabAll.setOnClickListener(v -> applyFilter("ALL"));
         tabTv.setOnClickListener(v -> applyFilter("TV"));
         tabMovies.setOnClickListener(v -> applyFilter("MOVIES"));
         tabSeries.setOnClickListener(v -> applyFilter("SERIES"));
 
+        tabsRow.addView(tabFavs, makeTabLayoutParams());
         tabsRow.addView(tabAll, makeTabLayoutParams());
         tabsRow.addView(tabTv, makeTabLayoutParams());
         tabsRow.addView(tabMovies, makeTabLayoutParams());
@@ -160,6 +181,7 @@ public class SearchActivity extends AppCompatActivity {
         };
         resultsList.setAdapter(adapter);
 
+        // Pulsación normal: reproducir
         resultsList.setOnItemClickListener((parent, view, position, id) -> {
             UnifiedSearch.StreamSource selected = visibleResults.get(position);
             if (selected.url.contains("rtve.es/play/") && !selected.url.contains(".m3u8") && !selected.url.contains(".mp4")) {
@@ -173,6 +195,13 @@ public class SearchActivity extends AppCompatActivity {
             }
         });
 
+        // Pulsación larga: añadir o quitar de ⭐ Favoritos
+        resultsList.setOnItemLongClickListener((parent, view, position, id) -> {
+            UnifiedSearch.StreamSource selected = visibleResults.get(position);
+            toggleFavorite(selected);
+            return true;
+        });
+
         root.addView(resultsList, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 0,
@@ -180,34 +209,104 @@ public class SearchActivity extends AppCompatActivity {
         ));
 
         setContentView(root);
-        updateTabStyles();
 
         String initialQuery = getIntent().getStringExtra("query");
         if (initialQuery != null && !initialQuery.trim().isEmpty()) {
             searchInput.setText(initialQuery.trim());
+            updateTabStyles();
             runSearch(initialQuery.trim());
         } else {
-            loadIptvCatalog();
+            // Si ya tienes favoritos guardados, te los muestra al instante
+            if (!favoriteList.isEmpty()) {
+                currentFilter = "FAVS";
+                applyFilter("FAVS");
+                loadIptvCatalogInBackground();
+            } else {
+                updateTabStyles();
+                loadIptvCatalog();
+            }
         }
+    }
+
+    private void loadFavorites() {
+        favoriteList.clear();
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String raw = prefs.getString(KEY_FAVS, "[]");
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.getJSONObject(i);
+                String t = obj.optString("title", "");
+                String u = obj.optString("url", "");
+                if (!t.isEmpty() && !u.isEmpty()) {
+                    favoriteList.add(new UnifiedSearch.StreamSource(t, u));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void saveFavorites() {
+        JSONArray arr = new JSONArray();
+        try {
+            for (UnifiedSearch.StreamSource s : favoriteList) {
+                JSONObject obj = new JSONObject();
+                obj.put("title", s.title);
+                obj.put("url", s.url);
+                arr.put(obj);
+            }
+        } catch (Exception ignored) {
+        }
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                .edit()
+                .putString(KEY_FAVS, arr.toString())
+                .apply();
+    }
+
+    private boolean isFavorite(String url) {
+        for (UnifiedSearch.StreamSource s : favoriteList) {
+            if (s.url.equals(url)) return true;
+        }
+        return false;
+    }
+
+    private void toggleFavorite(UnifiedSearch.StreamSource item) {
+        int foundIdx = -1;
+        for (int i = 0; i < favoriteList.size(); i++) {
+            if (favoriteList.get(i).url.equals(item.url)) {
+                foundIdx = i;
+                break;
+            }
+        }
+        if (foundIdx >= 0) {
+            favoriteList.remove(foundIdx);
+            Toast.makeText(this, "Quitado de ⭐ Favoritos", Toast.LENGTH_SHORT).show();
+        } else {
+            favoriteList.add(0, item);
+            Toast.makeText(this, "Añadido a ⭐ Favoritos", Toast.LENGTH_SHORT).show();
+        }
+        saveFavorites();
+        applyFilter(currentFilter);
     }
 
     private Button makeTabButton(String label) {
         Button b = new Button(this);
         b.setText(label);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         b.setTypeface(null, Typeface.BOLD);
         b.setAllCaps(false);
-        b.setPadding(dp(6), dp(8), dp(6), dp(8));
+        b.setPadding(dp(4), dp(8), dp(4), dp(8));
         return b;
     }
 
     private LinearLayout.LayoutParams makeTabLayoutParams() {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        p.setMargins(dp(3), 0, dp(3), 0);
+        p.setMargins(dp(2), 0, dp(2), 0);
         return p;
     }
 
     private void updateTabStyles() {
+        styleTab(tabFavs, "FAVS".equals(currentFilter));
         styleTab(tabAll, "ALL".equals(currentFilter));
         styleTab(tabTv, "TV".equals(currentFilter));
         styleTab(tabMovies, "MOVIES".equals(currentFilter));
@@ -236,13 +335,16 @@ public class SearchActivity extends AppCompatActivity {
         visibleResults.clear();
         displayTitles.clear();
 
-        for (UnifiedSearch.StreamSource s : fullIptvList) {
+        List<UnifiedSearch.StreamSource> source = "FAVS".equals(filter) ? favoriteList : fullIptvList;
+
+        for (UnifiedSearch.StreamSource s : source) {
             String u = s.url.toLowerCase();
             boolean isMovie = u.contains("/movie/");
             boolean isSeries = u.contains("/series/");
             boolean isTv = !isMovie && !isSeries;
 
-            boolean matchesTab = "ALL".equals(filter)
+            boolean matchesTab = "FAVS".equals(filter)
+                    || "ALL".equals(filter)
                     || ("TV".equals(filter) && isTv)
                     || ("MOVIES".equals(filter) && isMovie)
                     || ("SERIES".equals(filter) && isSeries);
@@ -251,11 +353,39 @@ public class SearchActivity extends AppCompatActivity {
 
             if (matchesTab && matchesQuery) {
                 visibleResults.add(s);
-                displayTitles.add(s.title);
+                String prefix = isFavorite(s.url) ? "⭐ " : "";
+                displayTitles.add(prefix + s.title);
             }
         }
         adapter.notifyDataSetChanged();
-        statusText.setText("Mostrando " + visibleResults.size() + " elementos (" + filter + ").");
+
+        if ("FAVS".equals(filter)) {
+            if (visibleResults.isEmpty()) {
+                statusText.setText("No tienes favoritos guardados aún. Mantén pulsado cualquier canal para añadirlo.");
+            } else {
+                statusText.setText("Tus ⭐ Favoritos: " + visibleResults.size() + " canales.");
+            }
+        } else {
+            statusText.setText("Mostrando " + visibleResults.size() + " elementos (" + filter + ").");
+        }
+    }
+
+    private void loadIptvCatalogInBackground() {
+        new Thread(() -> {
+            List<UnifiedSearch.StreamSource> found = new ArrayList<>();
+            try {
+                found = iptvProvider.search("");
+            } catch (Exception ignored) {
+            }
+            List<UnifiedSearch.StreamSource> finalFound = found;
+            runOnUiThread(() -> {
+                fullIptvList.clear();
+                fullIptvList.addAll(finalFound);
+                if (!"FAVS".equals(currentFilter)) {
+                    applyFilter(currentFilter);
+                }
+            });
+        }).start();
     }
 
     private void loadIptvCatalog() {
@@ -305,7 +435,8 @@ public class SearchActivity extends AppCompatActivity {
                 if (found.isEmpty()) {
                     statusText.setText("No se encontraron resultados para \"" + q + "\".");
                 } else {
-                    applyFilter(currentFilter);
+                    currentFilter = "ALL";
+                    applyFilter("ALL");
                 }
             });
         }).start();
