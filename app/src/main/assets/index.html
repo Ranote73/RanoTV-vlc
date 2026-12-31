@@ -614,6 +614,7 @@ input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,
 const $ = id => document.getElementById(id);
 const DEFAULT_SERVER = 'https://toni-k50in-1.tail49deaa.ts.net';
 const STORAGE_KEY = 'ranomax_session_v3';
+const CREDS_KEY = 'ranomax_creds_v1';
 const PROGRESS_KEY = 'ranomax_progress_v1';
 const FAVS_KEY = 'ranomax_favs_v1';
 const M3U_CACHE_KEY = 'ranomax_m3u_cache_v1';
@@ -638,6 +639,7 @@ let base = DEFAULT_SERVER, token = '', userId = '', userName = '';
 let allItems = [], latestItems = [], resumeItems = [], freeItems = [];
 let featuredItem = null, currentPlayItem = null, currentMediaSourceId = '', useCompat = false, activeTab = 'home';
 let currentAudioIndex = '', currentSubIndex = '', playerUiTimer = null, lastProgressSent = 0;
+let isRefreshingToken = false;
 
 function favsStorageKey() {
   return `${FAVS_KEY}_${userId || 'anon'}`;
@@ -856,7 +858,33 @@ document.addEventListener('keydown', e => {
   }
 });
 
-async function api(path, opts = {}) {
+async function silentRelogin() {
+  if (isRefreshingToken) return false;
+  try {
+    const creds = JSON.parse(localStorage.getItem(CREDS_KEY) || 'null');
+    if (!creds || !creds.username || !creds.password) return false;
+    isRefreshingToken = true;
+    const r = await fetch(`${AUTH_URL}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: creds.username, password: creds.password })
+    });
+    if (!r.ok) return false;
+    const data = await r.json();
+    if (!data.AccessToken || !data.UserId) return false;
+    token = data.AccessToken;
+    userId = data.UserId;
+    userName = data.appUser || data.UserName || creds.username;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ base, token, userId, userName }));
+    return true;
+  } catch (_) {
+    return false;
+  } finally {
+    isRefreshingToken = false;
+  }
+}
+
+async function api(path, opts = {}, retry = true) {
   const auth = authHeader();
   const r = await fetch(base + path, {
     ...opts,
@@ -868,6 +896,10 @@ async function api(path, opts = {}) {
     }
   });
   if (r.status === 401) {
+    if (retry) {
+      const ok = await silentRelogin();
+      if (ok) return api(path, opts, false);
+    }
     forceRelogin('Tu sesión ha caducado. Vuelve a iniciar sesión.');
     throw new Error('Sesión caducada (401)');
   }
@@ -875,9 +907,10 @@ async function api(path, opts = {}) {
   return r.status === 204 ? null : r.json();
 }
 
-function forceRelogin(message) {
+function forceRelogin(message, clearCreds = false) {
   token = ''; userId = ''; userName = '';
   localStorage.removeItem(STORAGE_KEY);
+  if (clearCreds) localStorage.removeItem(CREDS_KEY);
   $('appView').classList.add('hidden');
   $('loginView').classList.remove('hidden');
   msg(message || 'Inicia sesión de nuevo.');
@@ -911,8 +944,10 @@ async function authWithRanoMax(mode) {
     userName = data.appUser || data.UserName || username;
     if ($('remember').checked) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ base, token, userId, userName }));
+      localStorage.setItem(CREDS_KEY, JSON.stringify({ username, password }));
     } else {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(CREDS_KEY);
     }
     $('password').value = '';
     $('connect').disabled = false;
@@ -1819,7 +1854,7 @@ function closePlayer() {
 
 $('logout').onclick = () => {
   closePlayer(); closePerson(); closeDetail();
-  forceRelogin('Sesión cerrada.');
+  forceRelogin('Sesión cerrada.', true);
 };
 
 try {
