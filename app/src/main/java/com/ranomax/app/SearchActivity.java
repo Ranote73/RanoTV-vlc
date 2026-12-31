@@ -32,9 +32,6 @@ public class SearchActivity extends AppCompatActivity {
     private static final int COLOR_CARD = 0xFF10192D;
     private static final int COLOR_ACCENT = 0xFF00A9E0;
 
-    private static final String IPTV_URL =
-            "http://ajfxwes.top:8080/get.php?username=kang&password=71267133&type=m3u_plus&output=m3u8";
-
     private static final String PREFS_NAME = "RanoMaxIptvFavs";
     private static final String KEY_FAVS = "favorites_json";
 
@@ -42,15 +39,15 @@ public class SearchActivity extends AppCompatActivity {
     private TextView statusText;
     private ListView resultsList;
     private UnifiedSearch unifiedSearch;
-    private UnifiedSearch.M3uProvider iptvProvider;
+    private UnifiedSearch.M3uProvider spainProvider;
 
-    private final List<UnifiedSearch.StreamSource> fullIptvList = new ArrayList<>();
+    private final List<UnifiedSearch.StreamSource> fullList = new ArrayList<>();
     private final List<UnifiedSearch.StreamSource> favoriteList = new ArrayList<>();
     private final List<UnifiedSearch.StreamSource> visibleResults = new ArrayList<>();
     private final List<String> displayTitles = new ArrayList<>();
     private ArrayAdapter<String> adapter;
 
-    private String currentFilter = "ALL"; // ALL, FAVS, TV, MOVIES, SERIES
+    private String currentFilter = "ALL";
     private Button tabAll, tabFavs, tabTv, tabMovies, tabSeries;
 
     private int dp(int value) {
@@ -66,15 +63,14 @@ public class SearchActivity extends AppCompatActivity {
         loadFavorites();
 
         unifiedSearch = new UnifiedSearch();
-        iptvProvider = new UnifiedSearch.M3uProvider("Mi IPTV", IPTV_URL);
-
-        unifiedSearch.addProvider(iptvProvider);
-        unifiedSearch.addProvider(new UnifiedSearch.RtvePlayProvider("RTVE Play"));
-        unifiedSearch.addProvider(new UnifiedSearch.ArchiveOrgProvider("Internet Archive"));
-        unifiedSearch.addProvider(new UnifiedSearch.M3uProvider(
+        spainProvider = new UnifiedSearch.M3uProvider(
                 "Canales España",
                 "https://iptv-org.github.io/iptv/languages/spa.m3u"
-        ));
+        );
+
+        unifiedSearch.addProvider(new UnifiedSearch.RtvePlayProvider("RTVE Play"));
+        unifiedSearch.addProvider(new UnifiedSearch.ArchiveOrgProvider("Internet Archive"));
+        unifiedSearch.addProvider(spainProvider);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -82,7 +78,7 @@ public class SearchActivity extends AppCompatActivity {
         root.setPadding(dp(16), dp(20), dp(16), dp(16));
 
         TextView header = new TextView(this);
-        header.setText("RANO MAX · IPTV y Favoritos");
+        header.setText("RANO MAX · Buscador y Favoritos");
         header.setTextColor(COLOR_ACCENT);
         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         header.setTypeface(null, Typeface.BOLD);
@@ -111,7 +107,6 @@ public class SearchActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT
         ));
 
-        // Barra de pestañas: ⭐ Favs | Todo | 📡 TV | 🎬 Cine | 📺 Series
         LinearLayout tabsRow = new LinearLayout(this);
         tabsRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams tabsParams = new LinearLayout.LayoutParams(
@@ -156,7 +151,7 @@ public class SearchActivity extends AppCompatActivity {
         root.addView(searchBtn, btnParams);
 
         statusText = new TextView(this);
-        statusText.setText("Cargando catálogo...");
+        statusText.setText("Cargando canales...");
         statusText.setTextColor(0xCCFFFFFF);
         statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         statusText.setGravity(Gravity.START);
@@ -181,12 +176,10 @@ public class SearchActivity extends AppCompatActivity {
         };
         resultsList.setAdapter(adapter);
 
-        // Pulsación normal: reproducir
         resultsList.setOnItemClickListener((parent, view, position, id) -> {
             UnifiedSearch.StreamSource selected = visibleResults.get(position);
             if (selected.url.contains("rtve.es/play/") && !selected.url.contains(".m3u8") && !selected.url.contains(".mp4")) {
-                Intent webIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(selected.url));
-                startActivity(webIntent);
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(selected.url)));
             } else {
                 Intent intent = new Intent(SearchActivity.this, PlayerActivity.class);
                 intent.putExtra("url", selected.url);
@@ -195,10 +188,8 @@ public class SearchActivity extends AppCompatActivity {
             }
         });
 
-        // Pulsación larga: añadir o quitar de ⭐ Favoritos
         resultsList.setOnItemLongClickListener((parent, view, position, id) -> {
-            UnifiedSearch.StreamSource selected = visibleResults.get(position);
-            toggleFavorite(selected);
+            toggleFavorite(visibleResults.get(position));
             return true;
         });
 
@@ -216,24 +207,16 @@ public class SearchActivity extends AppCompatActivity {
             updateTabStyles();
             runSearch(initialQuery.trim());
         } else {
-            // Si ya tienes favoritos guardados, te los muestra al instante
-            if (!favoriteList.isEmpty()) {
-                currentFilter = "FAVS";
-                applyFilter("FAVS");
-                loadIptvCatalogInBackground();
-            } else {
-                updateTabStyles();
-                loadIptvCatalog();
-            }
+            updateTabStyles();
+            loadCatalog();
         }
     }
 
     private void loadFavorites() {
         favoriteList.clear();
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String raw = prefs.getString(KEY_FAVS, "[]");
         try {
-            JSONArray arr = new JSONArray(raw);
+            JSONArray arr = new JSONArray(prefs.getString(KEY_FAVS, "[]"));
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject obj = arr.getJSONObject(i);
                 String t = obj.optString("title", "");
@@ -242,8 +225,7 @@ public class SearchActivity extends AppCompatActivity {
                     favoriteList.add(new UnifiedSearch.StreamSource(t, u));
                 }
             }
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 
     private void saveFavorites() {
@@ -255,12 +237,8 @@ public class SearchActivity extends AppCompatActivity {
                 obj.put("url", s.url);
                 arr.put(obj);
             }
-        } catch (Exception ignored) {
-        }
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .edit()
-                .putString(KEY_FAVS, arr.toString())
-                .apply();
+        } catch (Exception ignored) {}
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit().putString(KEY_FAVS, arr.toString()).apply();
     }
 
     private boolean isFavorite(String url) {
@@ -335,8 +313,7 @@ public class SearchActivity extends AppCompatActivity {
         visibleResults.clear();
         displayTitles.clear();
 
-        List<UnifiedSearch.StreamSource> source = "FAVS".equals(filter) ? favoriteList : fullIptvList;
-
+        List<UnifiedSearch.StreamSource> source = "FAVS".equals(filter) ? favoriteList : fullList;
         for (UnifiedSearch.StreamSource s : source) {
             String u = s.url.toLowerCase();
             boolean isMovie = u.contains("/movie/");
@@ -349,48 +326,18 @@ public class SearchActivity extends AppCompatActivity {
                     || ("MOVIES".equals(filter) && isMovie)
                     || ("SERIES".equals(filter) && isSeries);
 
-            boolean matchesQuery = q.isEmpty() || s.title.toLowerCase().contains(q);
-
-            if (matchesTab && matchesQuery) {
+            if (matchesTab && (q.isEmpty() || s.title.toLowerCase().contains(q))) {
                 visibleResults.add(s);
-                String prefix = isFavorite(s.url) ? "⭐ " : "";
-                displayTitles.add(prefix + s.title);
+                displayTitles.add((isFavorite(s.url) ? "⭐ " : "") + s.title);
             }
         }
         adapter.notifyDataSetChanged();
-
-        if ("FAVS".equals(filter)) {
-            if (visibleResults.isEmpty()) {
-                statusText.setText("No tienes favoritos guardados aún. Mantén pulsado cualquier canal para añadirlo.");
-            } else {
-                statusText.setText("Tus ⭐ Favoritos: " + visibleResults.size() + " canales.");
-            }
-        } else {
-            statusText.setText("Mostrando " + visibleResults.size() + " elementos (" + filter + ").");
-        }
+        statusText.setText("Mostrando " + visibleResults.size() + " elementos (" + filter + ").");
     }
 
-    private void loadIptvCatalogInBackground() {
-        new Thread(() -> {
-            List<UnifiedSearch.StreamSource> found = new ArrayList<>();
-            try {
-                found = iptvProvider.search("");
-            } catch (Exception ignored) {
-            }
-            List<UnifiedSearch.StreamSource> finalFound = found;
-            runOnUiThread(() -> {
-                fullIptvList.clear();
-                fullIptvList.addAll(finalFound);
-                if (!"FAVS".equals(currentFilter)) {
-                    applyFilter(currentFilter);
-                }
-            });
-        }).start();
-    }
-
-    private void loadIptvCatalog() {
-        statusText.setText("Cargando catálogo de Mi IPTV (puede tardar 10-20s)...");
-        fullIptvList.clear();
+    private void loadCatalog() {
+        statusText.setText("Cargando canales de España...");
+        fullList.clear();
         visibleResults.clear();
         displayTitles.clear();
         adapter.notifyDataSetChanged();
@@ -398,19 +345,13 @@ public class SearchActivity extends AppCompatActivity {
         new Thread(() -> {
             List<UnifiedSearch.StreamSource> found = new ArrayList<>();
             try {
-                found = iptvProvider.search("");
-            } catch (Exception ignored) {
-            }
-
+                found = spainProvider.search("");
+            } catch (Exception ignored) {}
             List<UnifiedSearch.StreamSource> finalFound = found;
             runOnUiThread(() -> {
-                fullIptvList.clear();
-                fullIptvList.addAll(finalFound);
-                if (finalFound.isEmpty()) {
-                    statusText.setText("No se pudo cargar Mi IPTV. Revisa tu conexión o el servidor.");
-                } else {
-                    applyFilter(currentFilter);
-                }
+                fullList.clear();
+                fullList.addAll(finalFound);
+                applyFilter(currentFilter);
             });
         }).start();
     }
@@ -418,11 +359,11 @@ public class SearchActivity extends AppCompatActivity {
     private void runSearch(String query) {
         String q = query != null ? query.trim() : "";
         if (q.isEmpty()) {
-            loadIptvCatalog();
+            loadCatalog();
             return;
         }
-        statusText.setText("Buscando \"" + q + "\" en todos los servidores...");
-        fullIptvList.clear();
+        statusText.setText("Buscando \"" + q + "\"...");
+        fullList.clear();
         visibleResults.clear();
         displayTitles.clear();
         adapter.notifyDataSetChanged();
@@ -430,14 +371,10 @@ public class SearchActivity extends AppCompatActivity {
         new Thread(() -> {
             List<UnifiedSearch.StreamSource> found = unifiedSearch.searchAll(q);
             runOnUiThread(() -> {
-                fullIptvList.clear();
-                fullIptvList.addAll(found);
-                if (found.isEmpty()) {
-                    statusText.setText("No se encontraron resultados para \"" + q + "\".");
-                } else {
-                    currentFilter = "ALL";
-                    applyFilter("ALL");
-                }
+                fullList.clear();
+                fullList.addAll(found);
+                currentFilter = "ALL";
+                applyFilter("ALL");
             });
         }).start();
     }
