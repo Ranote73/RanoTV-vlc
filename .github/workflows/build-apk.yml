@@ -5,6 +5,9 @@ on:
   push:
     branches: [ "main" ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,6 +31,14 @@ jobs:
           printf '%s' "${{ secrets.KEYSTORE_BASE64 }}" | tr -d ' \n\r' | base64 -d > app/ranomax.jks
           ls -lh app/ranomax.jks
 
+      - name: Leer versionName de app/build.gradle
+        id: version
+        run: |
+          VER=$(grep -oP 'versionName\s+"?\K[^"\s]+' app/build.gradle | head -n1)
+          if [ -z "$VER" ]; then VER="1.0"; fi
+          echo "name=$VER" >> "$GITHUB_OUTPUT"
+          echo "Versión detectada: v$VER"
+
       - name: Compilar APK Release firmada
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -40,3 +51,14 @@ jobs:
         with:
           name: RANO-MAX-VLC-APK
           path: app/build/outputs/apk/release/*.apk
+
+      - name: Publicar Release en GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: RANO MAX v${{ steps.version.outputs.name }}
+          body: "Nueva actualización automática de RANO MAX disponible."
+          files: app/build/outputs/apk/release/*.apk
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
